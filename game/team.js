@@ -1,46 +1,50 @@
 
-const TeamSystem = {
+window.TeamSystem = {
   team: [],
-  changes: 3,
+  changesLeft: 3,
+  teamSize: 3,
 
   generate() {
-    const pool = [...PokemonDatabase];
-    this.team = [];
-
-    for (let i = 0; i < 6; i++) {
-      const index = Math.floor(Math.random() * pool.length);
-      const pokemon = pool.splice(index, 1)[0];
-
-      this.team.push({
-        ...pokemon,
-        hp: 100,
-        maxHp: 100,
-        attack: 20,
-        defense: 15,
-        speed: 20
-      });
+    if (!window.PokemonGame) {
+      console.error("No se encontró el catálogo Pokémon.");
+      return [];
     }
+
+    this.team = PokemonGame.getRandom(this.teamSize);
+    this.changesLeft = 3;
+
+    console.log("Equipo generado:", this.team);
+    return this.team;
+  },
+
+  changeTeam() {
+    if (this.changesLeft <= 0) {
+      console.log("Ya utilizaste tus tres oportunidades.");
+      return this.team;
+    }
+
+    this.team = PokemonGame.getRandom(this.teamSize);
+    this.changesLeft--;
+
+    console.log("Nuevo equipo:", this.team);
+    console.log("Cambios restantes:", this.changesLeft);
 
     return this.team;
   },
 
-  reroll() {
-    if (this.changes <= 0) {
-      return false;
-    }
-
-    this.changes--;
-    this.generate();
-
-    return true;
+  getTeam() {
+    return this.team;
   },
 
-  confirm() {
-    return this.team.length === 6;
+  getChangesLeft() {
+    return this.changesLeft;
   },
 
-  reset() {
-    this.team = [];
-    this.changes = 3;
+  selectPokemon(id) {
+    return this.team.find(pokemon => pokemon.id === id) || null;
   }
 };
+
+TeamSystem.generate();
+
+console.log("Sistema de equipos preparado.");
