@@ -1,152 +1,531 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Pokémon Gaming Leña</title>
-<style>
-*{box-sizing:border-box}
-body{
- margin:0;background:#101522;color:white;
- font-family:Arial,sans-serif;text-align:center;
-}
-#game{
- min-height:100vh;display:flex;flex-direction:column;
- justify-content:center;align-items:center;padding:20px;
- background:radial-gradient(circle,#283b58,#101522 75%);
-}
-h1{color:#ffd54a;font-size:clamp(27px,5vw,48px)}
-h2{color:#75c9ff}
-.panel{
- width:min(100%,850px);padding:24px;
- background:#17243a;border:2px solid #526b8c;
- border-radius:20px;box-shadow:0 10px 35px #0008;
-}
-button{
- border:0;border-radius:12px;padding:14px 20px;
- margin:7px;background:#e7ae32;color:#171717;
- font-size:16px;font-weight:bold;cursor:pointer;
-}
-button:disabled{opacity:.4}
-.hidden{display:none}
-.team{
- display:grid;grid-template-columns:repeat(3,1fr);
- gap:10px;margin:20px 0;
-}
-.pokemon{
- background:#253852;border-radius:12px;padding:16px 5px;
- border:1px solid #58718f;font-weight:bold;
-}
-.small{font-size:13px;color:#c4d5e8}
-#arena{display:flex;justify-content:space-around;align-items:center;
- gap:10px;margin:25px 0;flex-wrap:wrap}
-.fighter{font-size:clamp(40px,9vw,75px)}
-#status{color:#ffd54a;font-weight:bold}
-@media(orientation:portrait){
- #game{min-height:100svh}
- .panel{padding:14px}
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>POKÉMON GAMING LEÑA — Ocho Líderes. Un Campeón.</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --panel: rgba(11, 18, 34, 0.92);
+      --gold: #f5c451;
+      --fairy: #ff7ac6;
+      --cyan: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body { width: 100%; height: 100dvh; overflow: hidden; background: var(--bg); color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
+    .viewport {
+      width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 30%, #1a2c54 0%, #05070d 75%);
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    .stage {
+      position: relative; width: 100%; max-width: calc(100dvh * 16 / 9); aspect-ratio: 16 / 9;
+      border: 2px solid rgba(245,196,81,.4); border-radius: 12px; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 35%, #19294c 0%, #070c18 80%);
+      box-shadow: 0 24px 60px rgba(0,0,0,.85);
+    }
+    .rotate-msg {
+      display: none; position: fixed; inset: 0; z-index: 999; background: #05070d;
+      color: var(--gold); flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 24px; gap: 10px;
+    }
+    @media (orientation: portrait) { .rotate-msg { display: flex; } }
+
+    .screen { display: none; width: 100%; height: 100%; padding: 14px 20px; flex-direction: column; justify-content: space-between; }
+    .screen.active { display: flex; }
+
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .title { font-size: clamp(1.1rem, 2.4vw, 1.9rem); letter-spacing: 2px; color: var(--gold); font-weight: 900; }
+    .subtitle { font-size: 0.72rem; letter-spacing: 3px; color: #94a3b8; }
+
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+      max-width: 780px; width: 100%; margin: auto;
+    }
+    button {
+      cursor: pointer; border: 1px solid rgba(148,163,184,.35); border-radius: 8px;
+      background: rgba(15,23,42,.9); color: #f8fafc; font-weight: 700;
+      padding: 10px 12px; font-size: clamp(0.72rem, 1.25vw, 0.92rem); transition: transform .08s, border-color .15s;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-gold { border-color: var(--gold); color: var(--gold); background: rgba(245,196,81,.16); }
+    .btn-fairy { border-color: var(--fairy); color: var(--fairy); background: rgba(255,122,198,.16); }
+
+    .leaders-strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; font-size: 0.7rem; }
+    .leader-chip { padding: 3px 8px; border-radius: 999px; background: rgba(15,23,42,.85); border: 1px solid rgba(148,163,184,.25); }
+    .leader-chip.done { border-color: var(--ok); color: #86efac; }
+    .leader-chip.nay { border-color: var(--fairy); color: var(--fairy); font-weight: 800; }
+
+    /* Draft 3/3 */
+    .draft-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: auto 0; }
+    .pk-card {
+      background: var(--panel); border: 1px solid rgba(148,163,184,.3); border-radius: 8px;
+      padding: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem;
+    }
+    .pk-card strong { color: var(--gold); font-size: 0.82rem; }
+
+    /* Combate 16:9 */
+    .arena {
+      position: relative; flex: 1; border-radius: 10px; overflow: hidden; margin: 6px 0;
+      background: radial-gradient(ellipse at 50% 65%, rgba(56,189,248,.22), rgba(10,16,30,.92) 70%);
+      border: 1px solid rgba(148,163,184,.25);
+    }
+    .hud {
+      position: absolute; background: var(--panel); border: 1px solid rgba(148,163,184,.35);
+      border-radius: 8px; padding: 6px 10px; min-width: 195px; font-size: 0.75rem;
+    }
+    .hud.enemy { top: 10px; left: 12px; }
+    .hud.player { bottom: 10px; right: 12px; }
+    .hp-bar { width: 100%; height: 7px; background: #1e293b; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .hp-fill { height: 100%; background: var(--ok); transition: width .35s ease; }
+
+    .sprite-box {
+      position: absolute; padding: 10px 14px; border-radius: 12px; font-weight: 900;
+      border: 2px solid rgba(255,255,255,.25); background: rgba(15,23,42,.82);
+      transition: transform .25s ease, opacity .25s ease;
+    }
+    .sprite-enemy { top: 16%; right: 20%; font-size: clamp(0.95rem, 1.8vw, 1.35rem); }
+    .sprite-player { bottom: 16%; left: 20%; font-size: clamp(1rem, 2vw, 1.45rem); border-color: var(--cyan); }
+    .tera-badge { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 999px; font-size: 0.65rem; background: rgba(255,122,198,.25); color: var(--fairy); border: 1px solid var(--fairy); }
+    .hit-anim { transform: translateX(10px) scale(0.92); filter: brightness(2); }
+    .atk-anim { transform: scale(1.12); }
+
+    .battle-bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; height: 112px; }
+    .log-box {
+      background: var(--panel); border: 1px solid rgba(148,163,184,.3); border-radius: 8px;
+      padding: 8px 10px; font-size: 0.76rem; overflow-y: auto; line-height: 1.35;
+    }
+    .moves-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .tool-panel { background: var(--panel); border: 1px solid rgba(148,163,184,.3); border-radius: 8px; padding: 12px; overflow-y: auto; flex: 1; margin: 8px 0; font-size: 0.85rem; }
+  </style>
 </head>
 <body>
-<main id="game">
- <section id="menu" class="panel">
-  <h1>POKÉMON GAMING LEÑA</h1>
-  <h2>OCHO LÍDERES. UN CAMPEÓN.</h2>
-  <p>El desafío definitivo comienza aquí.</p>
-  <button onclick="startGame()">COMENZAR DESAFÍO</button>
-  <p class="small">Prototipo inicial · Versión 1</p>
- </section>
-
- <section id="challenge" class="panel hidden">
-  <h1>COLISEO GAMING LEÑA</h1>
-  <h2 id="leader">BRANDON · TIPO BICHO</h2>
-  <p>Prepara tu equipo para el combate.</p>
-  <h3>TU EQUIPO ALEATORIO</h3>
-  <div id="team" class="team"></div>
-  <p id="changes">CAMBIOS DISPONIBLES: 3/3</p>
-  <button id="reroll" onclick="changeTeam()">CAMBIAR EQUIPO</button>
-  <button onclick="confirmTeam()">CONFIRMAR EQUIPO</button>
-  <p id="status"></p>
- </section>
-
- <section id="battle" class="panel hidden">
-  <h1>¡COMIENZA EL COMBATE!</h1>
-  <div id="arena">
-   <div><div class="fighter">🐛</div><b>BRANDON</b></div>
-   <div><div class="fighter">⚔️</div><b>VS</b></div>
-   <div><div class="fighter">⚡</div><b>JUGADOR</b></div>
+  <div class="rotate-msg">
+    <h2>Gira tu iPhone o teléfono a horizontal</h2>
+    <p style="color:#cbd5e1">POKÉMON GAMING LEÑA se juega en formato 16:9.</p>
   </div>
-  <p>Equipo confirmado. Próxima etapa: motor de combate.</p>
-  <button onclick="location.reload()">VOLVER AL MENÚ</button>
- </section>
-</main>
 
-<script>
-const roster=[
- "Pikachu","Charizard","Lucario","Gengar","Garchomp",
- "Greninja","Dragonite","Metagross","Gardevoir","Tyranitar",
- "Scizor","Blaziken","Salamence","Sylveon","Glaceon",
- "Serperior","Infernape","Snorlax","Mimikyu","Excadrill",
- "Aegislash","Dragapult","Togekiss","Milotic","Arcanine",
- "Umbreon","Gallade","Roserade","Volcarona","Corviknight"
-];
+  <div class="viewport">
+    <div class="stage">
+      <!-- MENÚ -->
+      <section id="screen-menu" class="screen active">
+        <div class="top-bar">
+          <div>
+            <div class="title">POKÉMON GAMING LEÑA</div>
+            <div class="subtitle">OCHO LÍDERES. UN CAMPEÓN.</div>
+          </div>
+          <div id="menu-status" style="font-size:0.78rem;color:var(--gold);">Récord: 0/8 Líderes</div>
+        </div>
 
-let team=[];
-let changes=3;
-let locked=false;
+        <div class="menu-grid" id="menu-buttons"></div>
+        <div class="leaders-strip" id="leaders-strip"></div>
+      </section>
 
-function show(id){
- document.querySelectorAll("main section").forEach(
-  section=>section.classList.add("hidden")
- );
- document.getElementById(id).classList.remove("hidden");
-}
+      <!-- DRAFT 3/3 -->
+      <section id="screen-draft" class="screen">
+        <div class="top-bar">
+          <div>
+            <div class="title" id="draft-leader-title">LÍDER</div>
+            <div class="subtitle" id="draft-changes">CAMBIOS DISPONIBLES: 3/3</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-reroll" onclick="rerollTeam()">CAMBIAR EQUIPO</button>
+            <button class="btn-gold" onclick="startBattle()">CONFIRMAR EQUIPO</button>
+            <button onclick="showScreen('menu')">MENÚ</button>
+          </div>
+        </div>
+        <div class="draft-grid" id="draft-grid"></div>
+      </section>
 
-function generateTeam(){
- let available=[...roster];
- team=[];
- for(let i=0;i<6;i++){
-  const index=Math.floor(Math.random()*available.length);
-  team.push(available.splice(index,1)[0]);
- }
- renderTeam();
-}
+      <!-- COMBATE -->
+      <section id="screen-battle" class="screen">
+        <div class="top-bar">
+          <div id="battle-header" style="font-weight:800;color:var(--gold);">Combate</div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-tera" class="btn-fairy" onclick="toggleTera()">TERACRISTALIZAR: OFF</button>
+            <button onclick="showScreen('menu')">SALIR</button>
+          </div>
+        </div>
 
-function renderTeam(){
- document.getElementById("team").innerHTML=team.map(
-  (name,i)=>`<div class="pokemon">⭐<br>${name}<br>
-  <span class="small">Pokémon ${i+1}</span></div>`
- ).join("");
- document.getElementById("changes").textContent=
-  `CAMBIOS DISPONIBLES: ${changes}/3`;
- document.getElementById("reroll").disabled=
-  changes===0||locked;
-}
+        <div class="arena">
+          <div class="hud enemy">
+            <div id="enemy-name">Rival</div>
+            <div class="hp-bar"><div id="enemy-hp" class="hp-fill" style="width:100%"></div></div>
+            <div id="enemy-hp-text" style="margin-top:3px;color:#cbd5e1;">PS</div>
+          </div>
+          <div id="enemy-sprite" class="sprite-box sprite-enemy">Frente: ---</div>
 
-function startGame(){
- changes=3;
- locked=false;
- generateTeam();
- document.getElementById("status").textContent="";
- show("challenge");
-}
+          <div id="player-sprite" class="sprite-box sprite-player">Espalda: ---</div>
+          <div class="hud player">
+            <div id="player-name">Tú</div>
+            <div class="hp-bar"><div id="player-hp" class="hp-fill" style="width:100%"></div></div>
+            <div id="player-hp-text" style="margin-top:3px;color:#cbd5e1;">PS</div>
+          </div>
+        </div>
 
-function changeTeam(){
- if(changes<=0||locked)return;
- changes--;
- generateTeam();
-}
+        <div class="battle-bottom">
+          <div class="log-box" id="battle-log"></div>
+          <div class="moves-grid" id="moves-grid"></div>
+        </div>
+      </section>
 
-function confirmTeam(){
- if(locked)return;
- locked=true;
- document.getElementById("status").textContent=
-  "¡Equipo confirmado! Preparando el combate...";
- document.getElementById("reroll").disabled=true;
- setTimeout(()=>show("battle"),700);
-}
-</script>
+      <!-- HERRAMIENTAS / RANKINGS -->
+      <section id="screen-tool" class="screen">
+        <div class="top-bar">
+          <div class="title" id="tool-title">HERRAMIENTA</div>
+          <button onclick="showScreen('menu')">← VOLVER</button>
+        </div>
+        <div class="tool-panel" id="tool-body"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const TYPE_CHART = {
+      Normal: { Rock: 0.5, Ghost: 0, Steel: 0.5 },
+      Fire: { Grass: 2, Ice: 2, Bug: 2, Steel: 2, Fire: 0.5, Water: 0.5, Rock: 0.5, Dragon: 0.5 },
+      Water: { Fire: 2, Ground: 2, Rock: 2, Water: 0.5, Grass: 0.5, Dragon: 0.5 },
+      Grass: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5, Grass: 0.5, Poison: 0.5, Flying: 0.5, Bug: 0.5, Dragon: 0.5, Steel: 0.5 },
+      Electric: { Water: 2, Flying: 2, Grass: 0.5, Electric: 0.5, Dragon: 0.5, Ground: 0 },
+      Ice: { Grass: 2, Ground: 2, Flying: 2, Dragon: 2, Fire: 0.5, Water: 0.5, Ice: 0.5, Steel: 0.5 },
+      Fighting: { Normal: 2, Ice: 2, Rock: 2, Dark: 2, Steel: 2, Poison: 0.5, Flying: 0.5, Psychic: 0.5, Bug: 0.5, Fairy: 0.5, Ghost: 0 },
+      Poison: { Grass: 2, Fairy: 2, Poison: 0.5, Ground: 0.5, Rock: 0.5, Ghost: 0.5, Steel: 0 },
+      Ground: { Fire: 2, Electric: 2, Poison: 2, Rock: 2, Steel: 2, Grass: 0.5, Bug: 0.5, Flying: 0 },
+      Flying: { Grass: 2, Fighting: 2, Bug: 2, Electric: 0.5, Rock: 0.5, Steel: 0.5 },
+      Psychic: { Fighting: 2, Poison: 2, Psychic: 0.5, Steel: 0.5, Dark: 0 },
+      Bug: { Grass: 2, Psychic: 2, Dark: 2, Fire: 0.5, Fighting: 0.5, Poison: 0.5, Flying: 0.5, Ghost: 0.5, Steel: 0.5, Fairy: 0.5 },
+      Rock: { Fire: 2, Ice: 2, Flying: 2, Bug: 2, Fighting: 0.5, Ground: 0.5, Steel: 0.5 },
+      Ghost: { Psychic: 2, Ghost: 2, Dark: 0.5, Normal: 0 },
+      Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
+      Dark: { Psychic: 2, Ghost: 2, Fighting: 0.5, Dark: 0.5, Fairy: 0.5 },
+      Steel: { Ice: 2, Rock: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5, Steel: 0.5 },
+      Fairy: { Fighting: 2, Dragon: 2, Dark: 2, Fire: 0.5, Poison: 0.5, Steel: 0.5 }
+    };
+
+    const POOL = [
+      { name: 'Garchomp', types: ['Dragon','Ground'], tera: 'Ground', atk: 130, spa: 80, hp: 108, moves: [['Terremoto','Ground',100],['Garra Dragón','Dragon',80],['Triturar','Dark',80],['Roca Afilada','Rock',100]] },
+      { name: 'Charizard', types: ['Fire','Flying'], tera: 'Fire', atk: 84, spa: 109, hp: 78, moves: [['Lanzallamas','Fire',90],['Tajo Aéreo','Flying',75],['Pulso Dragón','Dragon',85],['Sofoco','Fire',130]] },
+      { name: 'Greninja', types: ['Water','Dark'], tera: 'Water', atk: 95, spa: 103, hp: 72, moves: [['Hidrobomba','Water',110],['Tajo Umbrío','Dark',70],['Rayo Hielo','Ice',90],['Agua Jet','Water',40]] },
+      { name: 'Venusaur', types: ['Grass','Poison'], tera: 'Grass', atk: 82, spa: 100, hp: 80, moves: [['Bomba Lodo','Poison',90],['Energibola','Grass',90],['Tierra Viva','Ground',90],['Síntesis','Grass',0]] },
+      { name: 'Gardevoir', types: ['Psychic','Fairy'], tera: 'Fairy', atk: 65, spa: 125, hp: 68, moves: [['Fuerza Lunar','Fairy',95],['Psíquico','Psychic',90],['Bola Sombra','Ghost',80],['Rayo','Electric',90]] },
+      { name: 'Metagross', types: ['Steel','Psychic'], tera: 'Steel', atk: 135, spa: 95, hp: 80, moves: [['Puño Meteoro','Steel',90],['Cabezazo Zen','Psychic',80],['Terremoto','Ground',100],['Puño Hielo','Ice',75]] },
+      { name: 'Dragonite', types: ['Dragon','Flying'], tera: 'Normal', atk: 134, spa: 100, hp: 91, moves: [['Velocidad Extrema','Normal',80],['Cometa Draco','Dragon',130],['Puño Trueno','Electric',75],['Terremoto','Ground',100]] },
+      { name: 'Lucario', types: ['Fighting','Steel'], tera: 'Fighting', atk: 110, spa: 115, hp: 70, moves: [['A Bocajarro','Fighting',120],['Foco Resplandor','Steel',80],['Velocidad Extrema','Normal',80],['Triturar','Dark',80]] }
+    ];
+
+    const LEADERS = [
+      { id: 1, name: 'BRANDON', type: 'Bicho', aiPower: 1.0, team: [
+        { name: 'Scizor', types: ['Bug','Steel'], tera: 'Steel', atk: 130, spa: 55, hp: 95, moves: [['Puño Bala','Steel',60],['Ida y Vuelta','Bug',70],['A Bocajarro','Fighting',120],['Desarme','Dark',65]] },
+        { name: 'Volcarona', types: ['Bug','Fire'], tera: 'Fire', atk: 60, spa: 135, hp: 100, moves: [['Danza Aleteo','Bug',0],['Danza Llama','Fire',80],['Zumbido','Bug',90],['Gigadrenado','Grass',75]] }
+      ]},
+      { id: 2, name: 'PUCHI', type: 'Fuego', aiPower: 1.05, team: [
+        { name: 'Arcanine', types: ['Fire'], tera: 'Fire', atk: 110, spa: 100, hp: 105, moves: [['Envite Ígneo','Fire',120],['Velocidad Extrema','Normal',80],['Triturar','Dark',80],['A Bocajarro','Fighting',120]] },
+        { name: 'Infernape', types: ['Fire','Fighting'], tera: 'Fire', atk: 104, spa: 104, hp: 95, moves: [['A Bocajarro','Fighting',120],['Envite Ígneo','Fire',120],['Rayo','Electric',90],['Machada','Fighting',60]] }
+      ]},
+      { id: 3, name: 'ROBERTO', type: 'Veneno', aiPower: 1.1, team: [
+        { name: 'Toxapex', types: ['Poison','Water'], tera: 'Water', atk: 63, spa: 85, hp: 115, moves: [['Escaldar','Water',80],['Bomba Lodo','Poison',90],['Rayo Hielo','Ice',90],['Recuperación','Normal',0]] },
+        { name: 'Gengar', types: ['Ghost','Poison'], tera: 'Ghost', atk: 65, spa: 130, hp: 90, moves: [['Bola Sombra','Ghost',80],['Bomba Lodo','Poison',90],['Rayo','Electric',90],['Foco Resplandor','Steel',80]] }
+      ]},
+      { id: 4, name: 'MICHAEL', type: 'Lucha', aiPower: 1.15, team: [
+        { name: 'Machamp', types: ['Fighting'], tera: 'Fighting', atk: 130, spa: 65, hp: 110, moves: [['Puño Dinámico','Fighting',100],['Desarme','Dark',65],['Roca Afilada','Rock',100],['Puño Bala','Steel',60]] },
+        { name: 'Conkeldurr', types: ['Fighting'], tera: 'Fighting', atk: 140, spa: 55, hp: 120, moves: [['Machada','Fighting',60],['Desarme','Dark',65],['Puño Trueno','Electric',75],['Terremoto','Ground',100]] }
+      ]},
+      { id: 5, name: 'NAY', type: 'Hada (APEX)', aiPower: 1.45, isNay: true, team: [
+        { name: 'Serperior', types: ['Grass'], tera: 'Fairy', ability: 'Contrary', atk: 75, spa: 118, hp: 118, boost: 0,
+          moves: [['Lluevehojas','Grass',130],['Tera Explosión','Fairy',80],['Deslumbrar','Electric',0],['Sustituto','Normal',0]] },
+        { name: 'Flutter Mane', types: ['Ghost','Fairy'], tera: 'Fairy', atk: 55, spa: 135, hp: 100,
+          moves: [['Fuerza Lunar','Fairy',95],['Bola Sombra','Ghost',80],['Llama Embrujada','Fire',75],['Paz Mental','Psychic',0]] }
+      ]},
+      { id: 6, name: 'CARLIN', type: 'Dragón', aiPower: 1.25, team: [
+        { name: 'Dragapult', types: ['Dragon','Ghost'], tera: 'Ghost', atk: 120, spa: 100, hp: 105, moves: [['Bola Sombra','Ghost',80],['Cometa Draco','Dragon',130],['Rayo','Electric',90],['Lanzallamas','Fire',90]] }
+      ]},
+      { id: 7, name: 'JORDY', type: 'Agua', aiPower: 1.3, team: [
+        { name: 'Milotic', types: ['Water'], tera: 'Water', atk: 60, spa: 115, hp: 120, moves: [['Hidrobomba','Water',110],['Rayo Hielo','Ice',90],['Recuperación','Normal',0],['Fuerza Lunar','Fairy',95]] }
+      ]},
+      { id: 8, name: 'ALBERLIS', type: 'Siniestro', aiPower: 1.35, team: [
+        { name: 'Kingambit', types: ['Dark','Steel'], tera: 'Dark', atk: 135, spa: 60, hp: 125, moves: [['Golpe Bajo','Dark',70],['Cabeza de Hierro','Steel',80],['A Bocajarro','Fighting',120],['Desarme','Dark',65]] }
+      ]}
+    ];
+
+    const state = {
+      unlocked: 1,
+      changesLeft: 3,
+      playerTeam: [],
+      pIdx: 0,
+      eIdx: 0,
+      enemyTeam: [],
+      teraReadyPlayer: true,
+      teraActivePlayer: false,
+      teraReadyEnemy: true,
+      teraActiveEnemy: false,
+      championCount: Number(localStorage.getItem('pgl_champs') || 0),
+      bestStreak: Number(localStorage.getItem('pgl_best') || 0),
+      history: JSON.parse(localStorage.getItem('pgl_hist') || '[]')
+    };
+
+    const MENU_ITEMS = [
+      ['COMENZAR DESAFÍO', 'challenge', true],
+      ['RANKING MUNDIAL', 'ranking-global', false],
+      ['RANKING SEMANAL', 'ranking-weekly', false],
+      ['RANKING DE AMIGOS', 'ranking-friends', false],
+      ['POKÉDEX COMPETITIVA', 'pokedex', false],
+      ['CALCULADORA DE DAÑO', 'calculator', false],
+      ['COMPARADOR DE POKÉMON', 'comparator', false],
+      ['HISTORIAL', 'history', false],
+      ['MI PERFIL', 'profile', false],
+      ['CONFIGURACIÓN', 'settings', false]
+    ];
+
+    function initMenu() {
+      const box = document.getElementById('menu-buttons');
+      box.innerHTML = MENU_ITEMS.map(([label, id, gold]) =>
+        `<button class="${gold ? 'btn-gold' : ''}" onclick="handleMenu('${id}')">${label}</button>`
+      ).join('');
+      renderLeadersStrip();
+      updateStatus();
+    }
+
+    function updateStatus() {
+      const beaten = state.unlocked - 1;
+      state.bestStreak = Math.max(state.bestStreak, beaten);
+      localStorage.setItem('pgl_best', state.bestStreak);
+      document.getElementById('menu-status').textContent =
+        `Récord: ${state.bestStreak}/8 | Campeonatos: ${state.championCount}`;
+    }
+
+    function renderLeadersStrip() {
+      document.getElementById('leaders-strip').innerHTML = LEADERS.map(l => {
+        const done = l.id < state.unlocked;
+        const cls = ['leader-chip', done ? 'done' : '', l.isNay ? 'nay' : ''].join(' ');
+        return `<span class="${cls}">${l.id}. ${l.name} (${l.type})</span>`;
+      }).join('');
+    }
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById('screen-' + id).classList.add('active');
+      if (id === 'menu') { renderLeadersStrip(); updateStatus(); }
+    }
+
+    function handleMenu(id) {
+      if (id === 'challenge') return openDraft();
+      const titleMap = {
+        'ranking-global': 'RANKING MUNDIAL (CONECTA SUPABASE PARA MULTIJUGADOR)',
+        'ranking-weekly': 'RANKING SEMANAL',
+        'ranking-friends': 'RANKING DE AMIGOS',
+        'pokedex': 'POKÉDEX COMPETITIVA',
+        'calculator': 'CALCULADORA DE DAÑO',
+        'comparator': 'COMPARADOR DE POKÉMON',
+        'history': 'HISTORIAL DE COMBATES',
+        'profile': 'MI PERFIL — NAY',
+        'settings': 'CONFIGURACIÓN (16:9 / TÁCTIL)'
+      };
+      document.getElementById('tool-title').textContent = titleMap[id] || id.toUpperCase();
+      const body = document.getElementById('tool-body');
+      if (id === 'pokedex') {
+        body.innerHTML = POOL.map(p => `<p><b>${p.name}</b> — Tipos: ${p.types.join('/')} | Tera: ${p.tera} | PS Base: ${p.hp}</p>`).join('');
+      } else if (id === 'history') {
+        body.innerHTML = state.history.length ? state.history.map(h => `<p>• ${h}</p>`).join('') : '<p>Aún no hay combates registrados.</p>';
+      } else if (id === 'profile') {
+        body.innerHTML = `<p>Entrenador: <b>Nay</b></p><p>Récord de líderes consecutivos: <b>${state.bestStreak}/8</b></p><p>Campeonatos Gaming Leña: <b>${state.championCount}</b></p>`;
+      } else if (id.startsWith('ranking')) {
+        body.innerHTML = `<p style="color:var(--warn)">Nota: Sin claves de Supabase configuradas, este panel muestra tu récord local (${state.bestStreak}/8). Para ranking mundial compartido entre todos los jugadores, conecta tu proyecto de Supabase en <code>services/supabase.ts</code>.</p>`;
+      } else {
+        body.innerHTML = `<p>Orientación: <b>Horizontal 16:9 obligatoria</b></p><p>Excepción activa: <b>Nay (Serperior Respondón + Tera Hada)</b> supera en dificultad a Alberlis.</p>`;
+      }
+      showScreen('tool');
+    }
+
+    function generateTeam() {
+      const copy = [...POOL].sort(() => Math.random() - 0.5).slice(0, 6);
+      return copy.map(p => ({ ...p, maxHp: p.hp * 2, curHp: p.hp * 2, boost: 0 }));
+    }
+
+    function openDraft() {
+      const leader = LEADERS[Math.min(state.unlocked - 1, LEADERS.length - 1)];
+      state.changesLeft = 3;
+      state.playerTeam = generateTeam();
+      document.getElementById('draft-leader-title').textContent = `RETANDO A ${leader.name} (${leader.type})`;
+      renderDraft();
+      showScreen('draft');
+    }
+
+    function rerollTeam() {
+      if (state.changesLeft <= 0) return;
+      state.changesLeft--;
+      state.playerTeam = generateTeam();
+      renderDraft();
+    }
+
+    function renderDraft() {
+      document.getElementById('draft-changes').textContent = `CAMBIOS DISPONIBLES: ${state.changesLeft}/3`;
+      document.getElementById('btn-reroll').disabled = state.changesLeft <= 0;
+      document.getElementById('draft-grid').innerHTML = state.playerTeam.map(p => `
+        <div class="pk-card">
+          <strong>${p.name}</strong>
+          <span>${p.types.join(' / ')}</span>
+          <span style="color:var(--fairy)">Tera: ${p.tera}</span>
+          <span style="color:#94a3b8">${p.moves[0][0]}</span>
+        </div>
+      `).join('');
+    }
+
+    function startBattle() {
+      const leader = LEADERS[Math.min(state.unlocked - 1, LEADERS.length - 1)];
+      state.enemyTeam = leader.team.map(p => ({ ...p, maxHp: p.hp * 2, curHp: p.hp * 2, boost: p.boost || 0 }));
+      state.pIdx = 0; state.eIdx = 0;
+      state.teraReadyPlayer = true; state.teraActivePlayer = false;
+      state.teraReadyEnemy = true; state.teraActiveEnemy = false;
+      document.getElementById('battle-header').textContent =
+        `Líder ${leader.id}/8: ${leader.name} — ${leader.type}`;
+      document.getElementById('battle-log').innerHTML = `<div>¡Comienza el combate contra <b>${leader.name}</b>!</div>`;
+      updateTeraBtn();
+      renderBattle();
+      showScreen('battle');
+    }
+
+    function toggleTera() {
+      if (!state.teraReadyPlayer) return;
+      state.teraActivePlayer = !state.teraActivePlayer;
+      updateTeraBtn();
+    }
+
+    function updateTeraBtn() {
+      const btn = document.getElementById('btn-tera');
+      btn.textContent = state.teraActivePlayer ? 'TERACRISTALIZAR: ACTIVO' : 'TERACRISTALIZAR: OFF';
+      btn.disabled = !state.teraReadyPlayer;
+    }
+
+    function getEff(moveType, defTypes) {
+      let mult = 1;
+      for (const dt of defTypes) {
+        const row = TYPE_CHART[moveType] || {};
+        if (row[dt] !== undefined) mult *= row[dt];
+      }
+      return mult;
+    }
+
+    function calcDamage(attacker, defender, move, isTeraActive, aiMult = 1) {
+      const [mName, mType, power] = move;
+      if (!power) return { dmg: 0, eff: 1, msg: `${attacker.name} usó ${mName}.` };
+      const atkTypes = isTeraActive ? [attacker.tera] : attacker.types;
+      const defTypes = defender.types;
+      const stab = atkTypes.includes(mType) ? 1.5 : 1;
+      const eff = getEff(mType, defTypes);
+      const boostMult = attacker.boost >= 0 ? (2 + attacker.boost) / 2 : 2 / (2 - attacker.boost);
+      const stat = Math.max(attacker.atk, attacker.spa);
+      const dmg = Math.max(1, Math.floor(((power * (stat / 100) * 0.42) * stab * eff * boostMult * aiMult) * (0.9 + Math.random() * 0.15)));
+      return { dmg, eff, msg: `${attacker.name} usó ${mName} (${dmg} PS)` };
+    }
+
+    function log(text) {
+      const box = document.getElementById('battle-log');
+      box.innerHTML += `<div>${text}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function useMove(mIdx) {
+      const leader = LEADERS[Math.min(state.unlocked - 1, LEADERS.length - 1)];
+      const p = state.playerTeam[state.pIdx];
+      const e = state.enemyTeam[state.eIdx];
+      const move = p.moves[mIdx];
+
+      if (state.teraActivePlayer && state.teraReadyPlayer) {
+        state.teraReadyPlayer = false;
+        log(`<span style="color:var(--fairy)">¡${p.name} Teracristalizó a tipo ${p.tera}!</span>`);
+        updateTeraBtn();
+      }
+
+      const pSprite = document.getElementById('player-sprite');
+      const eSprite = document.getElementById('enemy-sprite');
+      pSprite.classList.add('atk-anim');
+      setTimeout(() => pSprite.classList.remove('atk-anim'), 250);
+
+      const res = calcDamage(p, e, move, state.teraActivePlayer, 1);
+      e.curHp = Math.max(0, e.curHp - res.dmg);
+      eSprite.classList.add('hit-anim');
+      setTimeout(() => eSprite.classList.remove('hit-anim'), 250);
+      log(res.msg + (res.eff > 1 ? ' ¡Supereficaz!' : res.eff < 1 ? ' No es muy eficaz...' : ''));
+
+      if (e.curHp <= 0) {
+        log(`¡${e.name} rival debilitado!`);
+        state.eIdx++;
+        if (state.eIdx >= state.enemyTeam.length) return winLeader(leader);
+      } else {
+        const eCurrent = state.enemyTeam[state.eIdx];
+        if (leader.isNay && eCurrent.ability === 'Contrary' && state.teraReadyEnemy && eCurrent.curHp < eCurrent.maxHp * 0.65) {
+          state.teraReadyEnemy = false;
+          state.teraActiveEnemy = true;
+          eCurrent.types = ['Fairy'];
+          log(`<span style="color:var(--fairy)">¡NAY Teracristalizó a Serperior a tipo HADA!</span>`);
+        }
+        const eMove = eCurrent.moves[Math.floor(Math.random() * eCurrent.moves.length)];
+        const eRes = calcDamage(eCurrent, p, eMove, state.teraActiveEnemy, leader.aiPower);
+        if (eCurrent.ability === 'Contrary' && eMove[0] === 'Lluevehojas') {
+          eCurrent.boost = Math.min(6, (eCurrent.boost || 0) + 2);
+          log(`<span style="color:var(--fairy)">¡Respondón! ¡El Ataque Especial de Serperior subió +2!</span>`);
+        }
+        p.curHp = Math.max(0, p.curHp - eRes.dmg);
+        log(eRes.msg);
+        if (p.curHp <= 0) {
+          state.pIdx++;
+          if (state.pIdx >= state.playerTeam.length) return loseRun(leader);
+        }
+      }
+      renderBattle();
+    }
+
+    function winLeader(leader) {
+      log(`<b style="color:var(--gold)">¡Victoria! Recibes ${leader.badgeName}.</b>`);
+      state.history.unshift(`Victoria vs ${leader.name} (${leader.badgeName})`);
+      if (leader.id === 8) {
+        state.championCount++;
+        localStorage.setItem('pgl_champs', state.championCount);
+        state.unlocked = 1;
+        alert('¡CAMPEÓN GAMING LEÑA! Completaste los 8 líderes.');
+      } else {
+        state.unlocked = Math.max(state.unlocked, leader.id + 1);
+      }
+      localStorage.setItem('pgl_hist', JSON.stringify(state.history.slice(0, 30)));
+      renderBattle();
+      setTimeout(() => showScreen('menu'), 1200);
+    }
+
+    function loseRun(leader) {
+      log(`<b style="color:var(--bad)">Derrota ante ${leader.name}. Racha reiniciada a Brandon.</b>`);
+      state.history.unshift(`Derrota vs ${leader.name}`);
+      state.unlocked = 1;
+      localStorage.setItem('pgl_hist', JSON.stringify(state.history.slice(0, 30)));
+      renderBattle();
+      setTimeout(() => showScreen('menu'), 1300);
+    }
+
+    function renderBattle() {
+      const p = state.playerTeam[state.pIdx];
+      const e = state.enemyTeam[state.eIdx];
+      document.getElementById('enemy-name').innerHTML = `${e.name} ${state.teraActiveEnemy ? `<span class="tera-badge">Tera ${e.tera}</span>` : ''}`;
+      document.getElementById('player-name').innerHTML = `${p.name} ${state.teraActivePlayer ? `<span class="tera-badge">Tera ${p.tera}</span>` : ''}`;
+      document.getElementById('enemy-sprite').textContent = `Frente: ${e.name}`;
+      document.getElementById('player-sprite').textContent = `Espalda: ${p.name}`;
+      const ePct = (e.curHp / e.maxHp) * 100;
+      const pPct = (p.curHp / p.maxHp) * 100;
+      document.getElementById('enemy-hp').style.width = ePct + '%';
+      document.getElementById('player-hp').style.width = pPct + '%';
+      document.getElementById('enemy-hp-text').textContent = `PS ${e.curHp}/${e.maxHp} · Eq ${state.eIdx+1}/${state.enemyTeam.length}`;
+      document.getElementById('player-hp-text').textContent = `PS ${p.curHp}/${p.maxHp} · Eq ${state.pIdx+1}/${state.playerTeam.length}`;
+
+      document.getElementById('moves-grid').innerHTML = p.moves.map((m, i) =>
+        `<button onclick="useMove(${i})">${m[0]} <span style="color:#94a3b8;font-size:0.65rem">(${m[1]})</span></button>`
+      ).join('');
+    }
+
+    initMenu();
+  </script>
 </body>
 </html>
+
