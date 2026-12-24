@@ -8,30 +8,46 @@ const Coliseum = {
 
         <header class="coliseum-header">
           <h1>POKÉMON GAMING LEÑA</h1>
+          <h2>EL GRAN COLISEO</h2>
           <p>OCHO LÍDERES. UN CAMPEÓN.</p>
         </header>
 
-        <div class="arena-lights"></div>
-
         <div class="stadium">
+
           <div class="grandstand">
-            <div>👥 👥 👥 👥 👥 👥 👥</div>
-            <div>👥 👥 👥 👥 👥 👥 👥</div>
-            <div>👥 👥 👥 👥 👥 👥 👥</div>
+            👥 👥 👥 👥 👥 👥 👥
+            <br>
+            👥 👥 👥 👥 👥 👥 👥
+            <br>
+            👥 👥 👥 👥 👥 👥 👥
           </div>
 
           <div class="arena-floor">
             <div class="arena-circle"></div>
             <div class="arena-logo">PGL</div>
           </div>
+
         </div>
 
-        <footer class="coliseum-footer">
-          <h2>EL GRAN DESAFÍO</h2>
-          <button onclick="Game.startChallenge()">
-            ENTRAR AL TORNEO
-          </button>
-        </footer>
+        <h2>LOS OCHO LÍDERES</h2>
+
+        <div class="leader-list">
+          ${Leaders.map((leader, index) => `
+            <div class="leader-card">
+              <h2>${index + 1}. ${leader.name}</h2>
+              <p>TIPO ${leader.type}</p>
+              <p>6 POKÉMON</p>
+            </div>
+          `).join("")}
+        </div>
+
+        <button onclick="Game.startChallenge()">
+          ENTRAR AL TORNEO
+        </button>
+
+        <button onclick="Game.showMenu()">
+          VOLVER AL MENÚ
+        </button>
 
       </section>
     `;
