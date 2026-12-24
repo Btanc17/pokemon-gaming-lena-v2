@@ -1,13 +1,8 @@
 
 const Game = {
   currentScreen: "menu",
-  currentLeader: 0,
-  playerTeam: [],
-  initialized: false,
 
   init() {
-    this.initialized = true;
-    console.log("Pokémon Gaming Leña iniciado");
     this.showMenu();
   },
 
@@ -20,26 +15,41 @@ const Game = {
       <section class="game-screen">
         <h1>POKÉMON GAMING LEÑA</h1>
         <h2>OCHO LÍDERES. UN CAMPEÓN.</h2>
-        <button id="start-game">COMENZAR DESAFÍO</button>
+
+        <button id="enter-coliseum">
+          ENTRAR AL COLISEO
+        </button>
       </section>
     `;
 
-    document.getElementById("start-game")
+    document
+      .getElementById("enter-coliseum")
       .addEventListener("click", () => {
-        this.startChallenge();
+        Coliseum.render();
       });
   },
 
   startChallenge() {
     this.currentScreen = "challenge";
 
-    document.getElementById("game").innerHTML = `
+    const root = document.getElementById("game");
+
+    root.innerHTML = `
       <section class="game-screen">
         <h1>EL DESAFÍO COMIENZA</h1>
-        <p>Próximamente: Coliseo Gaming Leña</p>
-        <button onclick="Game.showMenu()">VOLVER</button>
+        <p>Próximamente: selección de equipo y primer líder.</p>
+
+        <button id="back-menu">
+          VOLVER
+        </button>
       </section>
     `;
+
+    document
+      .getElementById("back-menu")
+      .addEventListener("click", () => {
+        this.showMenu();
+      });
   }
 };
 
