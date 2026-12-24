@@ -1,6 +1,7 @@
 
 const Game = {
   currentScreen: "menu",
+  currentLeader: 0,
 
   init() {
     this.showMenu();
@@ -9,47 +10,78 @@ const Game = {
   showMenu() {
     this.currentScreen = "menu";
 
-    const root = document.getElementById("game");
+    document.getElementById("game").innerHTML =
+      GameScreens.showMenu();
+  },
 
-    root.innerHTML = `
-      <section class="game-screen">
-        <h1>POKÉMON GAMING LEÑA</h1>
-        <h2>OCHO LÍDERES. UN CAMPEÓN.</h2>
+  showColiseum() {
+    this.currentScreen = "coliseum";
 
-        <button id="enter-coliseum">
-          ENTRAR AL COLISEO
-        </button>
-      </section>
-    `;
-
-    document
-      .getElementById("enter-coliseum")
-      .addEventListener("click", () => {
-        Coliseum.render();
-      });
+    Coliseum.render();
   },
 
   startChallenge() {
     this.currentScreen = "challenge";
+    this.currentLeader = 0;
 
-    const root = document.getElementById("game");
+    this.prepareTeam();
+  },
 
-    root.innerHTML = `
+  prepareTeam() {
+    TeamSystem.reset();
+    TeamSystem.generate();
+
+    const leader = Leaders[this.currentLeader];
+
+    document.getElementById("game").innerHTML = `
       <section class="game-screen">
-        <h1>EL DESAFÍO COMIENZA</h1>
-        <p>Próximamente: selección de equipo y primer líder.</p>
+        <h1>${leader.name}</h1>
+        <h2>TIPO ${leader.type}</h2>
+        <p>Selecciona tu equipo aleatorio.</p>
 
-        <button id="back-menu">
-          VOLVER
+        <div class="leader-card">
+          ${TeamSystem.team.map(p => `
+            <p>${p.emoji} ${p.name}</p>
+          `).join("")}
+        </div>
+
+        <h2>Cambios disponibles: ${TeamSystem.changes}/3</h2>
+
+        <button onclick="Game.changeTeam()">
+          CAMBIAR EQUIPO
+        </button>
+
+        <button onclick="Game.confirmTeam()">
+          CONFIRMAR EQUIPO
         </button>
       </section>
     `;
+  },
 
-    document
-      .getElementById("back-menu")
-      .addEventListener("click", () => {
-        this.showMenu();
-      });
+  changeTeam() {
+    if (TeamSystem.reroll()) {
+      this.prepareTeam();
+    }
+  },
+
+  confirmTeam() {
+    if (!TeamSystem.confirm()) return;
+
+    const leader = Leaders[this.currentLeader];
+
+    BattleSystem.start(TeamSystem.team, leader);
+
+    document.getElementById("game").innerHTML = `
+      <section class="game-screen">
+        <h1>COMBATE</h1>
+        <h2>${leader.name}</h2>
+        <p>Tu equipo está preparado.</p>
+        <p>Rival: ${BattleSystem.enemyTeam[0].name}</p>
+        <button onclick="Game.showColiseum()">
+          VOLVER AL COLISEO
+        </button>
+      </section>
+    `;
   }
 };
 
