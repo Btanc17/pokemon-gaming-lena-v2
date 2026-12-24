@@ -1,4 +1,10 @@
 
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+
+window.THREE = THREE;
+window.GLTFLoader = GLTFLoader;
+
 document.addEventListener("DOMContentLoaded", () => {
   const root = document.getElementById("game");
 
@@ -8,25 +14,29 @@ document.addEventListener("DOMContentLoaded", () => {
       height:100vh;
       min-height:500px;
       overflow:hidden;
-      background:#8bbbd8;
+      background:#050b20;
     ">
-      <p style="color:white;text-align:center;padding:40px;font-family:Arial">
+      <p style="
+        color:white;
+        text-align:center;
+        padding:40px;
+        font-family:Arial;
+      ">
         CARGANDO POKÉMON GAMING LEÑA...
       </p>
     </div>
   `;
 
-  if (typeof THREE === "undefined") {
-    root.innerHTML = "No se pudo cargar Three.js.";
-    return;
-  }
-
   if (typeof Game3D === "undefined") {
-    root.innerHTML = "No se encontró el motor 3D.";
+    root.innerHTML = `
+      <p style="color:white;padding:30px">
+        No se encontró el motor 3D.
+      </p>
+    `;
     return;
   }
 
   Game3D.init();
 
-  console.log("Pokémon Gaming Leña: escenario iniciado");
+  console.log("Pokémon Gaming Leña: motor 3D iniciado");
 });
