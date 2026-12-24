@@ -2,123 +2,220 @@
 window.BattleSystem = {
   active: false,
   turn: "player",
-  playerTeam: [],
-  enemyTeam: [],
-  playerIndex: 0,
-  enemyIndex: 0,
-  log: [],
   winner: null,
 
-  typeChart: {
-    Fire: { Grass: 2, Water: 0.5, Fire: 0.5, Ice: 2, Steel: 2 },
-    Water: { Fire: 2, Ground: 2, Rock: 2, Grass: 0.5 },
-    Grass: { Water: 2, Ground: 2, Rock: 2, Fire: 0.5 },
-    Electric: { Water: 2, Flying: 2, Ground: 0 },
-    Ground: { Electric: 2, Fire: 2, Poison: 2, Flying: 0 },
-    Fighting: { Normal: 2, Rock: 2, Steel: 2, Ice: 2, Dark: 2, Ghost: 0 },
-    Psychic: { Fighting: 2, Poison: 2, Dark: 0 },
-    Dragon: { Dragon: 2, Steel: 0.5, Fairy: 0 },
-    Fairy: { Fighting: 2, Dragon: 2, Dark: 2, Fire: 0.5, Poison: 0.5, Steel: 0.5 },
-    Steel: { Rock: 2, Ice: 2, Fairy: 2, Fire: 0.5, Water: 0.5, Electric: 0.5 }
-  },
+  playerTeam: [],
+  enemyTeam: [],
 
-  moves: {
-    pikachu: [
-      { name: "Thunderbolt", type: "Electric", power: 90, accuracy: 100 },
-      { name: "Quick Attack", type: "Normal", power: 40, accuracy: 100 },
-      { name: "Iron Tail", type: "Steel", power: 100, accuracy: 75 },
-      { name: "Electro Ball", type: "Electric", power: 80, accuracy: 100 }
+  playerIndex: 0,
+  enemyIndex: 0,
+
+  log: [],
+
+  moveSets: {
+    Bug: [
+      ["X-Scissor", "Bug", 80],
+      ["U-turn", "Bug", 70],
+      ["Megahorn", "Bug", 120],
+      ["Bug Buzz", "Bug", 90]
     ],
-    charizard: [
-      { name: "Flamethrower", type: "Fire", power: 90, accuracy: 100 },
-      { name: "Air Slash", type: "Flying", power: 75, accuracy: 95 },
-      { name: "Dragon Claw", type: "Dragon", power: 80, accuracy: 100 },
-      { name: "Earthquake", type: "Ground", power: 100, accuracy: 100 }
+    Fire: [
+      ["Flamethrower", "Fire", 90],
+      ["Fire Blast", "Fire", 110],
+      ["Flare Blitz", "Fire", 120],
+      ["Heat Wave", "Fire", 95]
     ],
-    lucario: [
-      { name: "Aura Sphere", type: "Fighting", power: 80, accuracy: 100 },
-      { name: "Flash Cannon", type: "Steel", power: 80, accuracy: 100 },
-      { name: "Extreme Speed", type: "Normal", power: 80, accuracy: 100 },
-      { name: "Shadow Ball", type: "Ghost", power: 80, accuracy: 100 }
+    Poison: [
+      ["Sludge Bomb", "Poison", 90],
+      ["Poison Jab", "Poison", 80],
+      ["Sludge Wave", "Poison", 95],
+      ["Toxic", "Poison", 0]
     ],
-    greninja: [
-      { name: "Hydro Pump", type: "Water", power: 110, accuracy: 80 },
-      { name: "Dark Pulse", type: "Dark", power: 80, accuracy: 100 },
-      { name: "Ice Beam", type: "Ice", power: 90, accuracy: 100 },
-      { name: "Water Shuriken", type: "Water", power: 60, accuracy: 100 }
+    Fighting: [
+      ["Close Combat", "Fighting", 120],
+      ["Drain Punch", "Fighting", 75],
+      ["Aura Sphere", "Fighting", 80],
+      ["Brick Break", "Fighting", 75]
     ],
-    garchomp: [
-      { name: "Earthquake", type: "Ground", power: 100, accuracy: 100 },
-      { name: "Dragon Claw", type: "Dragon", power: 80, accuracy: 100 },
-      { name: "Stone Edge", type: "Rock", power: 100, accuracy: 80 },
-      { name: "Fire Fang", type: "Fire", power: 65, accuracy: 95 }
+    Fairy: [
+      ["Moonblast", "Fairy", 95],
+      ["Play Rough", "Fairy", 90],
+      ["Dazzling Gleam", "Fairy", 80],
+      ["Fairy Wind", "Fairy", 40]
     ],
-    metagross: [
-      { name: "Meteor Mash", type: "Steel", power: 90, accuracy: 90 },
-      { name: "Zen Headbutt", type: "Psychic", power: 80, accuracy: 90 },
-      { name: "Earthquake", type: "Ground", power: 100, accuracy: 100 },
-      { name: "Explosion", type: "Normal", power: 250, accuracy: 100 }
+    Dragon: [
+      ["Dragon Claw", "Dragon", 80],
+      ["Dragon Pulse", "Dragon", 85],
+      ["Draco Meteor", "Dragon", 130],
+      ["Outrage", "Dragon", 120]
     ],
-    serperior: [
-      { name: "Leaf Storm", type: "Grass", power: 130, accuracy: 90 },
-      { name: "Dragon Pulse", type: "Dragon", power: 85, accuracy: 100 },
-      { name: "Glare", type: "Normal", power: 0, accuracy: 100 },
-      { name: "Tera Blast", type: "Fairy", power: 80, accuracy: 100 }
+    Water: [
+      ["Surf", "Water", 90],
+      ["Hydro Pump", "Water", 110],
+      ["Liquidation", "Water", 85],
+      ["Aqua Jet", "Water", 40]
+    ],
+    Dark: [
+      ["Crunch", "Dark", 80],
+      ["Dark Pulse", "Dark", 80],
+      ["Knock Off", "Dark", 65],
+      ["Sucker Punch", "Dark", 70]
+    ],
+    Electric: [
+      ["Thunderbolt", "Electric", 90],
+      ["Thunder", "Electric", 110],
+      ["Volt Switch", "Electric", 70],
+      ["Wild Charge", "Electric", 90]
+    ],
+    Grass: [
+      ["Energy Ball", "Grass", 90],
+      ["Leaf Storm", "Grass", 130],
+      ["Leaf Blade", "Grass", 90],
+      ["Giga Drain", "Grass", 75]
+    ],
+    Ground: [
+      ["Earthquake", "Ground", 100],
+      ["Earth Power", "Ground", 90],
+      ["High Horsepower", "Ground", 95],
+      ["Bulldoze", "Ground", 60]
+    ],
+    Rock: [
+      ["Stone Edge", "Rock", 100],
+      ["Rock Slide", "Rock", 75],
+      ["Power Gem", "Rock", 80],
+      ["Rock Blast", "Rock", 25]
+    ],
+    Ghost: [
+      ["Shadow Ball", "Ghost", 80],
+      ["Shadow Claw", "Ghost", 70],
+      ["Poltergeist", "Ghost", 110],
+      ["Hex", "Ghost", 65]
+    ],
+    Psychic: [
+      ["Psychic", "Psychic", 90],
+      ["Psyshock", "Psychic", 80],
+      ["Future Sight", "Psychic", 120],
+      ["Stored Power", "Psychic", 20]
+    ],
+    Ice: [
+      ["Ice Beam", "Ice", 90],
+      ["Blizzard", "Ice", 110],
+      ["Ice Punch", "Ice", 75],
+      ["Icicle Crash", "Ice", 85]
+    ],
+    Flying: [
+      ["Air Slash", "Flying", 75],
+      ["Brave Bird", "Flying", 120],
+      ["Hurricane", "Flying", 110],
+      ["Dual Wingbeat", "Flying", 40]
+    ],
+    Steel: [
+      ["Iron Head", "Steel", 80],
+      ["Flash Cannon", "Steel", 80],
+      ["Meteor Mash", "Steel", 90],
+      ["Steel Beam", "Steel", 140]
+    ],
+    Normal: [
+      ["Body Slam", "Normal", 85],
+      ["Return", "Normal", 102],
+      ["Facade", "Normal", 70],
+      ["Hyper Beam", "Normal", 150]
     ]
   },
 
+  typeChart: {
+    Normal: {Rock:0.5, Steel:0.5, Ghost:0},
+    Fire: {Fire:0.5, Water:0.5, Grass:2, Ice:2, Bug:2, Rock:0.5, Dragon:0.5, Steel:2},
+    Water: {Fire:2, Water:0.5, Grass:0.5, Ground:2, Rock:2, Dragon:0.5},
+    Electric: {Water:2, Electric:0.5, Grass:0.5, Ground:0, Flying:2, Dragon:0.5},
+    Grass: {Fire:0.5, Water:2, Grass:0.5, Poison:0.5, Ground:2, Flying:0.5, Bug:0.5, Rock:2, Dragon:0.5, Steel:0.5},
+    Ice: {Fire:0.5, Water:0.5, Grass:2, Ice:0.5, Ground:2, Flying:2, Dragon:2, Steel:0.5},
+    Fighting: {Normal:2, Ice:2, Rock:2, Dark:2, Steel:2, Poison:0.5, Flying:0.5, Psychic:0.5, Bug:0.5, Fairy:0.5, Ghost:0},
+    Poison: {Grass:2, Fairy:2, Poison:0.5, Ground:0.5, Rock:0.5, Ghost:0.5, Steel:0},
+    Ground: {Fire:2, Electric:2, Grass:0.5, Poison:2, Flying:0, Bug:0.5, Rock:2, Steel:2},
+    Flying: {Grass:2, Fighting:2, Bug:2, Electric:0.5, Rock:0.5, Steel:0.5},
+    Psychic: {Fighting:2, Poison:2, Psychic:0.5, Steel:0.5, Dark:0},
+    Bug: {Grass:2, Psychic:2, Dark:2, Fire:0.5, Fighting:0.5, Poison:0.5, Flying:0.5, Ghost:0.5, Steel:0.5, Fairy:0.5},
+    Rock: {Fire:2, Ice:2, Flying:2, Bug:2, Fighting:0.5, Ground:0.5, Steel:0.5},
+    Ghost: {Psychic:2, Ghost:2, Dark:0.5, Normal:0},
+    Dragon: {Dragon:2, Steel:0.5, Fairy:0},
+    Dark: {Psychic:2, Ghost:2, Fighting:0.5, Dark:0.5, Fairy:0.5},
+    Steel: {Ice:2, Rock:2, Fairy:2, Fire:0.5, Water:0.5, Electric:0.5, Steel:0.5},
+    Fairy: {Fighting:2, Dragon:2, Dark:2, Fire:0.5, Poison:0.5, Steel:0.5}
+  },
+
+  prepareTeam(team) {
+    return team.map(pokemon => {
+      const maxHp = pokemon.maxHp || 300;
+
+      return {
+        ...pokemon,
+        maxHp,
+        hp: pokemon.hp !== undefined ? pokemon.hp : maxHp,
+        attack: pokemon.attack || 110,
+        defense: pokemon.defense || 100,
+        speed: pokemon.speed || 100
+      };
+    });
+  },
+
   start(playerTeam, enemyTeam) {
+    if (!playerTeam || !enemyTeam ||
+        playerTeam.length !== 6 ||
+        enemyTeam.length !== 6) {
+      console.error("Cada entrenador necesita seis Pokémon.");
+      return false;
+    }
+
     this.playerTeam = this.prepareTeam(playerTeam);
     this.enemyTeam = this.prepareTeam(enemyTeam);
 
     this.playerIndex = 0;
     this.enemyIndex = 0;
     this.turn = "player";
-    this.log = [];
     this.winner = null;
     this.active = true;
 
-    this.addLog("¡Comienza el combate!");
-    this.addLog(
-      this.playerActive().name + " entra al campo."
-    );
-    this.addLog(
-      this.enemyActive().name + " aparece como rival."
+    this.log = ["¡Comienza el combate!"];
+
+    this.log.push(
+      `¡${this.player.name} entra al combate!`
     );
 
-    return this.getState();
+    this.log.push(
+      `¡${this.enemy.name} aparece por el equipo rival!`
+    );
+
+    return true;
   },
 
-  prepareTeam(team) {
-    return team.map(pokemon => ({
-      ...pokemon,
-      maxHp: pokemon.maxHp || 300,
-      hp: pokemon.hp || 300,
-      attack: pokemon.attack || 100,
-      defense: pokemon.defense || 100,
-      speed: pokemon.speed || 100,
-      status: null
-    }));
-  },
-
-  playerActive() {
+  get player() {
     return this.playerTeam[this.playerIndex];
   },
 
-  enemyActive() {
+  get enemy() {
     return this.enemyTeam[this.enemyIndex];
   },
 
   getMoves(pokemon) {
-    return this.moves[pokemon.id] || [];
+    if (!pokemon) return [];
+
+    if (pokemon.moves && pokemon.moves.length) {
+      return pokemon.moves;
+    }
+
+    const primaryType = pokemon.type?.[0] || "Normal";
+
+    return this.moveSets[primaryType] || this.moveSets.Normal;
   },
 
-  effectiveness(move, defender) {
+  effectiveness(moveType, defender) {
     let multiplier = 1;
 
-    (defender.type || []).forEach(type => {
-      multiplier *= this.typeChart[move.type]?.[type] ?? 1;
-    });
+    for (const type of defender.type || []) {
+      multiplier *=
+        this.typeChart[moveType]?.[type] ?? 1;
+    }
 
     return multiplier;
   },
@@ -126,183 +223,187 @@ window.BattleSystem = {
   calculateDamage(attacker, defender, move) {
     if (move.power <= 0) return 0;
 
-    const effectiveness = this.effectiveness(move, defender);
+    const effectiveness =
+      this.effectiveness(move.type, defender);
 
     if (effectiveness === 0) return 0;
 
-    const stab = (attacker.type || []).includes(move.type)
+    const stab = attacker.type?.includes(move.type)
       ? 1.5
       : 1;
 
-    const random = 0.85 + Math.random() * 0.15;
-
-    const base =
-      ((42 * move.power * attacker.attack) /
-      Math.max(1, defender.defense)) / 50 + 2;
+    const baseDamage =
+      (move.power * attacker.attack / defender.defense) / 2;
 
     return Math.max(
       1,
-      Math.floor(base * stab * effectiveness * random)
+      Math.floor(baseDamage * stab * effectiveness)
     );
   },
 
-  attack(attackerSide, moveIndex) {
-    if (!this.active || this.winner) return this.getState();
-    if (this.turn !== attackerSide) return this.getState();
+  attack(side, moveIndex) {
+    if (!this.active || this.turn !== side) return;
 
-    const attacker = attackerSide === "player"
-      ? this.playerActive()
-      : this.enemyActive();
+    const attacker =
+      side === "player" ? this.player : this.enemy;
 
-    const defender = attackerSide === "player"
-      ? this.enemyActive()
-      : this.playerActive();
+    const defender =
+      side === "player" ? this.enemy : this.player;
 
-    if (!attacker || !defender) return this.getState();
+    if (!attacker || !defender) return;
 
     const moves = this.getMoves(attacker);
     const move = moves[moveIndex];
 
-    if (!move) return this.getState();
+    if (!move) return;
 
-    if (Math.random() * 100 >= move.accuracy) {
-      this.addLog(attacker.name + " usó " + move.name + ", ¡pero falló!");
+    if (move.power === 0) {
+      this.log.push(
+        `${attacker.name} utilizó ${move.name}.`
+      );
     } else {
-      const damage = this.calculateDamage(attacker, defender, move);
+      const multiplier =
+        this.effectiveness(move.type, defender);
+
+      const damage =
+        this.calculateDamage(attacker, defender, move);
 
       defender.hp = Math.max(0, defender.hp - damage);
 
-      this.addLog(
-        attacker.name + " usó " + move.name +
-        " e hizo " + damage + " puntos de daño."
-      );
+      let message =
+        `${attacker.name} utilizó ${move.name}. ` +
+        `${defender.name} perdió ${damage} PS.`;
 
-      const effectiveness = this.effectiveness(move, defender);
-
-      if (effectiveness === 0) {
-        this.addLog("¡No tuvo efecto!");
-      } else if (effectiveness > 1) {
-        this.addLog("¡Es supereficaz!");
-      } else if (effectiveness < 1) {
-        this.addLog("No es muy eficaz...");
+      if (multiplier === 0) {
+        message = `${defender.name} es inmune al ataque.`;
+      } else if (multiplier > 1) {
+        message += " ¡Es supereficaz!";
+      } else if (multiplier < 1) {
+        message += " No es muy eficaz...";
       }
+
+      this.log.push(message);
     }
 
-    if (move.name === "Explosion") {
-      attacker.hp = 0;
-      this.addLog(attacker.name + " quedó fuera de combate.");
+    this.checkFaint(side);
+
+    if (this.active && !this.winner) {
+      this.turn = side === "player" ? "enemy" : "player";
     }
-
-    this.checkFaint(attackerSide === "player" ? "enemy" : "player");
-
-    if (!this.winner) {
-      this.turn = attackerSide === "player" ? "enemy" : "player";
-    }
-
-    return this.getState();
   },
 
   enemyAttack() {
-    if (!this.active || this.winner || this.turn !== "enemy") {
-      return this.getState();
-    }
+    if (!this.active || this.turn !== "enemy") return;
 
-    const moves = this.getMoves(this.enemyActive());
-
-    if (!moves.length) return this.getState();
+    const moves = this.getMoves(this.enemy);
 
     let bestIndex = 0;
-    let bestScore = -1;
+    let bestDamage = -1;
 
     moves.forEach((move, index) => {
-      const score =
-        move.power *
-        this.effectiveness(move, this.playerActive());
+      const damage = this.calculateDamage(
+        this.enemy,
+        this.player,
+        move
+      );
 
-      if (score > bestScore) {
-        bestScore = score;
+      if (damage > bestDamage) {
+        bestDamage = damage;
         bestIndex = index;
       }
     });
 
-    return this.attack("enemy", bestIndex);
+    this.attack("enemy", bestIndex);
   },
 
   switchPokemon(side, index) {
-    if (!this.active || this.winner || this.turn !== side) {
-      return this.getState();
-    }
+    if (!this.active || this.turn !== side) return false;
 
-    const team = side === "player"
-      ? this.playerTeam
-      : this.enemyTeam;
+    const team =
+      side === "player" ? this.playerTeam : this.enemyTeam;
 
     if (
       !team[index] ||
       team[index].hp <= 0 ||
-      index === (side === "player" ? this.playerIndex : this.enemyIndex)
+      index === (side === "player"
+        ? this.playerIndex
+        : this.enemyIndex)
     ) {
-      return this.getState();
+      return false;
     }
 
-    if (side === "player") this.playerIndex = index;
-    else this.enemyIndex = index;
+    if (side === "player") {
+      this.playerIndex = index;
+    } else {
+      this.enemyIndex = index;
+    }
 
-    this.addLog("¡Cambio de Pokémon!");
+    this.log.push(
+      `${side === "player" ? "Jugador" : "Rival"} cambió a ${team[index].name}.`
+    );
 
     this.turn = side === "player" ? "enemy" : "player";
 
-    return this.getState();
+    return true;
   },
 
   checkFaint(side) {
-    const team = side === "player"
-      ? this.playerTeam
-      : this.enemyTeam;
+    const defenderTeam =
+      side === "player" ? this.enemyTeam : this.playerTeam;
 
-    const currentIndex = side === "player"
-      ? this.playerIndex
-      : this.enemyIndex;
+    const currentIndex =
+      side === "player" ? this.enemyIndex : this.playerIndex;
 
-    if (team[currentIndex].hp > 0) return;
+    const defender = defenderTeam[currentIndex];
 
-    this.addLog(team[currentIndex].name + " quedó fuera de combate.");
+    if (defender && defender.hp <= 0) {
+      this.log.push(`${defender.name} ha sido debilitado.`);
 
-    const next = team.findIndex(p => p.hp > 0);
-
-    if (next === -1) {
-      this.winner = side === "player" ? "enemy" : "player";
-      this.active = false;
-      this.addLog(
-        this.winner === "player"
-          ? "¡Victoria del jugador!"
-          : "El rival ganó el combate."
+      const nextIndex = defenderTeam.findIndex(
+        pokemon => pokemon.hp > 0
       );
-    } else {
-      if (side === "player") this.playerIndex = next;
-      else this.enemyIndex = next;
 
-      this.addLog("¡" + team[next].name + " entra al combate!");
+      if (nextIndex === -1) {
+        this.winner = side;
+        this.active = false;
+
+        this.log.push(
+          side === "player"
+            ? "¡Has ganado el combate!"
+            : "Has perdido el combate."
+        );
+
+        return;
+      }
+
+      if (side === "player") {
+        this.enemyIndex = nextIndex;
+        this.log.push(
+          `El rival envía a ${this.enemy.name}.`
+        );
+      } else {
+        this.playerIndex = nextIndex;
+        this.log.push(
+          `¡Entras con ${this.player.name}!`
+        );
+      }
     }
-  },
-
-  addLog(message) {
-    this.log.push(message);
-    if (this.log.length > 30) this.log.shift();
   },
 
   getState() {
     return {
-      active: this.active,
-      turn: this.turn,
-      player: this.playerActive(),
-      enemy: this.enemyActive(),
+      player: this.player,
+      enemy: this.enemy,
       playerTeam: this.playerTeam,
       enemyTeam: this.enemyTeam,
-      log: [...this.log],
-      winner: this.winner
+      playerIndex: this.playerIndex,
+      enemyIndex: this.enemyIndex,
+      turn: this.turn,
+      active: this.active,
+      winner: this.winner,
+      log: this.log
     };
   }
 };
 
-console.log("Sistema de combate preparado.");
+console.log("Motor básico de combate cargado.");
