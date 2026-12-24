@@ -3,60 +3,126 @@
   box-sizing: border-box;
 }
 
-html, body {
+body {
   margin: 0;
-  width: 100%;
-  min-height: 100%;
+  min-height: 100vh;
   background: #080e1b;
   color: white;
   font-family: Arial, sans-serif;
-}
-
-body {
-  overflow-x: hidden;
+  text-align: center;
 }
 
 #game {
-  width: 100%;
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background:
-    radial-gradient(ellipse at center, #344d70 0%, #101b30 65%, #080e1b 100%);
 }
 
 .game-screen {
-  width: min(100%, 1600px);
-  aspect-ratio: 16 / 9;
-  min-height: 500px;
-  position: relative;
-  overflow: hidden;
-  border: 3px solid #d5ad49;
-  border-radius: 18px;
-  background: linear-gradient(#263e60, #101a2d);
+  min-height: 100vh;
+  padding: 30px 16px;
+  background:
+    radial-gradient(ellipse at top, #294c75 0%, #101b30 45%, #080e1b 100%);
+}
+
+h1 {
+  color: #ffd34f;
+  font-size: clamp(27px, 5vw, 48px);
+  text-shadow: 0 0 18px #f3a51c;
+}
+
+h2 {
+  color: #80d8ff;
 }
 
 button {
-  cursor: pointer;
+  padding: 14px 24px;
+  margin: 8px;
+  border: 2px solid #ffe18a;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffda65, #e99a20);
+  color: #172033;
   font-weight: bold;
-  border: 0;
-  border-radius: 10px;
-  padding: 13px 22px;
-  background: linear-gradient(#ffe18a, #d89b2c);
-  color: #171717;
+  cursor: pointer;
 }
 
-button:focus-visible {
-  outline: 3px solid white;
-  outline-offset: 3px;
+button:active {
+  transform: scale(.97);
 }
 
-@media (max-width: 700px) {
-  .game-screen {
-    width: 100%;
-    min-height: 100svh;
-    aspect-ratio: auto;
-    border-radius: 0;
+.coliseum {
+  background:
+    radial-gradient(ellipse at center, #385d85 0%, #172b49 55%, #080e1b 100%);
+}
+
+.coliseum-header {
+  padding: 15px;
+}
+
+.stadium {
+  max-width: 850px;
+  margin: 25px auto;
+  padding: 20px;
+  background: linear-gradient(#526b88, #17273c);
+  border: 4px solid #a9c4e5;
+  border-radius: 30px;
+  box-shadow: 0 0 35px #4ca5ff66;
+}
+
+.grandstand {
+  padding: 20px;
+  font-size: clamp(20px, 4vw, 35px);
+  line-height: 1.8;
+  background: #263c58;
+  border-radius: 20px;
+}
+
+.arena-floor {
+  position: relative;
+  min-height: 230px;
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse, #4b7795, #1a3550);
+  border-radius: 50%;
+  border: 5px solid #9bbbd5;
+}
+
+.arena-circle {
+  width: 65%;
+  height: 110px;
+  border: 4px solid #d5eaff;
+  border-radius: 50%;
+}
+
+.arena-logo {
+  position: absolute;
+  font-size: 45px;
+  font-weight: 900;
+  color: #ffd34f;
+  text-shadow: 0 0 15px black;
+}
+
+.coliseum-footer {
+  margin-top: 25px;
+}
+
+.leader-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 850px;
+  margin: 25px auto;
+}
+
+.leader-card {
+  padding: 15px;
+  background: #1c304b;
+  border: 1px solid #6584a8;
+  border-radius: 14px;
+}
+
+@media (max-width: 500px) {
+  .leader-list {
+    grid-template-columns: 1fr;
   }
 }
