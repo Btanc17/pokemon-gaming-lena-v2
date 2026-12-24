@@ -14,19 +14,18 @@ const Game3D = {
     }
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x87bde0);
-    this.scene.fog = new THREE.Fog(0x87bde0, 90, 180);
+    this.scene.background = new THREE.Color(0x050b20);
+    this.scene.fog = new THREE.Fog(0x050b20, 100, 190);
 
     this.camera = new THREE.PerspectiveCamera(
-      55,
+      50,
       container.clientWidth / container.clientHeight,
       0.1,
-      300
+      400
     );
 
-    // Cámara abierta para mostrar todo el estadio
-    this.camera.position.set(0, 16, 34);
-    this.camera.lookAt(0, 6, -20);
+    this.camera.position.set(0, 19, 38);
+    this.camera.lookAt(0, 7, -20);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true
@@ -41,254 +40,521 @@ const Game3D = {
       container.clientHeight
     );
 
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.25;
+
     container.innerHTML = "";
     container.appendChild(this.renderer.domElement);
 
     this.createArena();
+    this.createStands();
+    this.createLandscape();
+    this.createMonument();
+    this.createScreens();
     this.createLights();
+    this.createStars();
+
     this.animate();
 
     window.addEventListener("resize", () => this.resize());
   },
 
-  createArena() {
-    const floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(9, 9, 0.5, 64),
-      new THREE.MeshStandardMaterial({
-        color: 0x315a78,
-        roughness: 0.8
-      })
+  material(color, emissive = 0x000000, intensity = 0) {
+    return new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.7,
+      metalness: 0.2,
+      emissive,
+      emissiveIntensity: intensity
+    });
+  },
+
+  addBox(width, height, depth, x, y, z, material) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(width, height, depth),
+      material
     );
 
-    floor.position.y = -0.4;
+    mesh.position.set(x, y, z);
+    this.scene.add(mesh);
+    return mesh;
+  },
+
+  createArena() {
+    // Plataforma principal
+    const platform = new THREE.Mesh(
+      new THREE.CylinderGeometry(10, 10.5, 1.2, 96),
+      this.material(0x152c48, 0x071a35, 0.5)
+    );
+
+    platform.position.y = -0.6;
+    this.scene.add(platform);
+
+    // Borde luminoso
+    const border = new THREE.Mesh(
+      new THREE.TorusGeometry(10, 0.18, 12, 120),
+      this.material(0xffc94a, 0xffa500, 2)
+    );
+
+    border.rotation.x = Math.PI / 2;
+    border.position.y = 0;
+    this.scene.add(border);
+
+    // Suelo de combate
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(8.8, 96),
+      this.material(0x244765, 0x102a45, 0.4)
+    );
+
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = 0.02;
     this.scene.add(floor);
 
+    // Anillo central
     const circle = new THREE.Mesh(
-      new THREE.TorusGeometry(5, 0.09, 12, 100),
-      new THREE.MeshStandardMaterial({
-        color: 0xffd34f,
-        emissive: 0x805000
-      })
+      new THREE.TorusGeometry(5, 0.1, 16, 120),
+      this.material(0xffd34f, 0xffaa00, 2)
     );
 
     circle.rotation.x = Math.PI / 2;
-    circle.position.y = -0.12;
+    circle.position.y = 0.08;
     this.scene.add(circle);
 
+    // Centro
     const center = new THREE.Mesh(
       new THREE.CircleGeometry(2.5, 64),
-      new THREE.MeshStandardMaterial({
-        color: 0x426d8b
-      })
+      this.material(0x315e80, 0x163e65, 0.7)
     );
 
     center.rotation.x = -Math.PI / 2;
-    center.position.y = -0.13;
+    center.position.y = 0.07;
     this.scene.add(center);
-
-    this.createStands();
-    this.createLandscape();
-    this.createMonument();
   },
 
   createStands() {
     const rows = [
-      { z: -10, y: 0.5, width: 25 },
-      { z: -14, y: 1.3, width: 29 },
-      { z: -18, y: 2.1, width: 33 }
+      { radius: 12, y: 0.8 },
+      { radius: 14, y: 1.8 },
+      { radius: 16, y: 2.8 },
+      { radius: 18, y: 3.8 },
+      { radius: 20, y: 4.8 }
     ];
 
+    const seatMaterial = this.material(0x173b65);
+    const gold = this.material(0xffc94a, 0xffa500, 1.5);
+
+    // Gradas curvas alrededor del campo
     rows.forEach((row, index) => {
-      const stand = new THREE.Mesh(
-        new THREE.BoxGeometry(row.width, 1, 2.5),
-        new THREE.MeshStandardMaterial({
-          color: index % 2 === 0 ? 0x263f60 : 0x344f72
-        })
+      const arc = new THREE.Mesh(
+        new THREE.TorusGeometry(
+          row.radius,
+          0.85,
+          8,
+          100,
+          Math.PI * 1.75
+        ),
+        seatMaterial
       );
 
-      stand.position.set(0, row.y, row.z);
-      this.scene.add(stand);
+      arc.rotation.x = Math.PI / 2;
+      arc.rotation.z = Math.PI * 0.125;
+      arc.position.set(0, row.y, -5);
+      this.scene.add(arc);
 
-      for (let i = 0; i < 35; i++) {
-        const x = -row.width / 2 + 1 +
-          i * (row.width - 2) / 34;
+      // Franja luminosa de cada nivel
+      const lightStrip = new THREE.Mesh(
+        new THREE.TorusGeometry(
+          row.radius,
+          0.055,
+          8,
+          100,
+          Math.PI * 1.75
+        ),
+        gold
+      );
+
+      lightStrip.rotation.x = Math.PI / 2;
+      lightStrip.rotation.z = Math.PI * 0.125;
+      lightStrip.position.set(0, row.y - 0.7, -5);
+      this.scene.add(lightStrip);
+    });
+
+    // Público distribuido en las gradas
+    const colors = [
+      0xffd34f,
+      0xe94f64,
+      0x4da6ff,
+      0xffffff,
+      0x52c878,
+      0xa878e8
+    ];
+
+    for (let row = 0; row < 5; row++) {
+      const radius = 12 + row * 2;
+      const y = 1.6 + row;
+
+      for (let i = 0; i < 75; i++) {
+        const angle = Math.PI * 0.12 +
+          (i / 74) * Math.PI * 1.75;
 
         const person = new THREE.Mesh(
-          new THREE.SphereGeometry(0.16, 8, 8),
+          new THREE.SphereGeometry(0.19, 8, 8),
           new THREE.MeshStandardMaterial({
-            color: [
-              0xffd34f,
-              0xe94f64,
-              0x4da6ff,
-              0xffffff,
-              0x52c878,
-              0xa878e8
-            ][(i + index) % 6]
+            color: colors[(i + row) % colors.length],
+            emissive: colors[(i + row) % colors.length],
+            emissiveIntensity: 0.12
           })
         );
 
-        person.position.set(x, row.y + 0.7, row.z);
+        person.position.set(
+          Math.cos(angle) * radius,
+          y,
+          -5 + Math.sin(angle) * radius
+        );
+
         this.scene.add(person);
+      }
+    }
+
+    // Estructura superior del estadio
+    const roof = new THREE.Mesh(
+      new THREE.TorusGeometry(21, 0.55, 12, 100, Math.PI * 1.75),
+      this.material(0x172b48, 0x0b1933, 0.8)
+    );
+
+    roof.rotation.x = Math.PI / 2;
+    roof.rotation.z = Math.PI * 0.125;
+    roof.position.set(0, 10, -5);
+    this.scene.add(roof);
+
+    // Columnas laterales
+    [-1, 1].forEach(side => {
+      for (let i = 0; i < 3; i++) {
+        const column = this.addBox(
+          0.8, 11, 1,
+          side * (19 + i),
+          5,
+          -8 - i * 5,
+          this.material(0x1d3555)
+        );
+
+        column.rotation.z = side * -0.08;
       }
     });
   },
 
   createLandscape() {
-    // Montañas al fondo
-    for (let i = 0; i < 12; i++) {
+    // Terreno de Santiago
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(220, 150),
+      this.material(0x101e28)
+    );
+
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(0, -1, -65);
+    this.scene.add(ground);
+
+    // Montañas nocturnas
+    for (let i = 0; i < 16; i++) {
       const mountain = new THREE.Mesh(
         new THREE.ConeGeometry(
-          7 + (i % 3) * 2,
-          12 + (i % 4) * 2,
-          5
+          8 + (i % 3) * 3,
+          14 + (i % 4) * 3,
+          6
         ),
-        new THREE.MeshStandardMaterial({
-          color: 0x527b70,
-          flatShading: true
-        })
+        this.material(0x152b35)
       );
 
       mountain.position.set(
-        -65 + i * 12,
+        -90 + i * 12,
         5,
-        -75 - (i % 3) * 5
+        -100 - (i % 3) * 6
       );
 
       this.scene.add(mountain);
     }
 
-    // Ciudad de Santiago
-    for (let i = 0; i < 65; i++) {
+    // Edificios de Santiago
+    const buildingColors = [
+      0x34465a,
+      0x435268,
+      0x293d50,
+      0x4a4c60
+    ];
+
+    for (let i = 0; i < 100; i++) {
       const width = 2 + (i % 3);
-      const height = 3 + ((i * 7) % 9);
+      const height = 4 + ((i * 7) % 12);
 
       const building = new THREE.Mesh(
-        new THREE.BoxGeometry(width, height, 2.5),
-        new THREE.MeshStandardMaterial({
-          color: [
-            0xc8b69b,
-            0xd9d0bd,
-            0xb9c2c7,
-            0xd8ad85
-          ][i % 4]
-        })
+        new THREE.BoxGeometry(width, height, 3),
+        this.material(buildingColors[i % 4])
       );
 
-      building.position.set(
-        ((i * 13) % 90) - 45,
-        height / 2,
-        -35 - ((i * 7) % 18)
-      );
+      const x = ((i * 17) % 110) - 55;
+      const z = -39 - ((i * 11) % 34);
 
+      building.position.set(x, height / 2 - 0.5, z);
       this.scene.add(building);
+
+      // Ventanas iluminadas
+      const windowMaterial = this.material(
+        0xffd77a,
+        0xffa52b,
+        1.8
+      );
+
+      for (let floor = 0; floor < Math.floor(height / 2); floor++) {
+        for (let w = 0; w < 2; w++) {
+          if ((i + floor + w) % 3 === 0) continue;
+
+          this.addBox(
+            0.35,
+            0.45,
+            0.06,
+            x - 0.45 + w * 0.9,
+            floor * 2 + 1,
+            z + 1.53,
+            windowMaterial
+          );
+        }
+      }
     }
   },
 
   createMonument() {
     const monument = new THREE.Group();
 
-    const stone = new THREE.MeshStandardMaterial({
-      color: 0xe1d7c3,
-      roughness: 0.85
-    });
+    const stone = this.material(0xc8bda9, 0x332819, 0.3);
+    const detail = this.material(0x9d8b70);
+    const goldLight = this.material(0xffd78b, 0xffb43c, 2.5);
 
-    const detail = new THREE.MeshStandardMaterial({
-      color: 0xb7a78e
-    });
-
+    // Base escalonada
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(9, 1.5, 7),
+      new THREE.BoxGeometry(10, 2, 9),
       detail
     );
 
-    base.position.y = 0.75;
+    base.position.y = 1;
     monument.add(base);
 
+    // Cuerpo principal
     const tower = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.7, 3.4, 15, 16),
+      new THREE.CylinderGeometry(2.8, 3.5, 15, 16),
       stone
     );
 
-    tower.position.y = 9;
+    tower.position.y = 9.5;
     monument.add(tower);
 
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
+    // Columnas exteriores
+    for (let i = 0; i < 16; i++) {
+      const angle = (i / 16) * Math.PI * 2;
 
       const column = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.17, 0.22, 13, 8),
+        new THREE.CylinderGeometry(0.2, 0.25, 14, 8),
         detail
       );
 
       column.position.set(
-        Math.cos(angle) * 2.85,
-        9,
-        Math.sin(angle) * 2.85
+        Math.cos(angle) * 3,
+        9.5,
+        Math.sin(angle) * 3
       );
 
       monument.add(column);
     }
 
-    const roof = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.2, 3.2, 1, 16),
+    // Anillos arquitectónicos
+    const ring = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.7, 3.7, 0.7, 20),
       detail
     );
 
-    roof.position.y = 16.5;
-    monument.add(roof);
+    ring.position.y = 16.8;
+    monument.add(ring);
 
+    // Cúpula
     const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(2.7, 20, 16),
+      new THREE.SphereGeometry(3, 24, 16),
       stone
     );
 
-    dome.scale.y = 0.65;
-    dome.position.y = 17.3;
+    dome.scale.y = 0.7;
+    dome.position.y = 17.5;
     monument.add(dome);
 
+    // Punta
     const tip = new THREE.Mesh(
-      new THREE.ConeGeometry(0.65, 2, 8),
+      new THREE.ConeGeometry(0.7, 2.5, 8),
       detail
     );
 
-    tip.position.y = 19.2;
+    tip.position.y = 19.5;
     monument.add(tip);
 
-    // Ubicado detrás de la ciudad
-    monument.position.set(0, -0.5, -65);
-    monument.scale.set(1.15, 1.15, 1.15);
+    monument.position.set(0, -0.5, -93);
+    monument.scale.set(1.2, 1.2, 1.2);
 
     this.scene.add(monument);
+
+    // Iluminación del monumento
+    const monumentLight = new THREE.SpotLight(
+      0xffd69a,
+      180,
+      100,
+      Math.PI / 5,
+      0.5
+    );
+
+    monumentLight.position.set(0, 12, -80);
+    monumentLight.target.position.set(0, 8, -93);
+
+    this.scene.add(monumentLight);
+    this.scene.add(monumentLight.target);
+  },
+
+  createScreens() {
+    // Pantalla principal del coliseo
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 256;
+
+    const ctx = canvas.getContext("2d");
+
+    const gradient = ctx.createLinearGradient(0, 0, 1024, 256);
+    gradient.addColorStop(0, "#07152d");
+    gradient.addColorStop(0.5, "#123e72");
+    gradient.addColorStop(1, "#07152d");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 1024, 256);
+
+    ctx.strokeStyle = "#ffd34f";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(8, 8, 1008, 240);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.font = "bold 78px Arial";
+    ctx.fillText("POKÉMON GAMING LEÑA", 512, 112);
+
+    ctx.fillStyle = "#ffd34f";
+    ctx.font = "bold 35px Arial";
+    ctx.fillText("OCHO LÍDERES. UN CAMPEÓN.", 512, 180);
+
+    const texture = new THREE.CanvasTexture(canvas);
+
+    const screen = new THREE.Mesh(
+      new THREE.PlaneGeometry(17, 4.25),
+      new THREE.MeshBasicMaterial({
+        map: texture,
+        side: THREE.DoubleSide
+      })
+    );
+
+    screen.position.set(0, 9, -19);
+    this.scene.add(screen);
+
+    // Pantallas laterales
+    [-1, 1].forEach(side => {
+      const panel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.3, 4, 9),
+        this.material(0x153b65, 0x087dff, 2)
+      );
+
+      panel.position.set(side * 20, 6, -8);
+      this.scene.add(panel);
+    });
+  },
+
+  createStars() {
+    const starGeometry = new THREE.BufferGeometry();
+    const positions = [];
+
+    for (let i = 0; i < 500; i++) {
+      positions.push(
+        (Math.random() - 0.5) * 200,
+        25 + Math.random() * 65,
+        -30 - Math.random() * 120
+      );
+    }
+
+    starGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(positions, 3)
+    );
+
+    const stars = new THREE.Points(
+      starGeometry,
+      new THREE.PointsMaterial({
+        color: 0xffffff,
+        size: 0.55,
+        sizeAttenuation: true
+      })
+    );
+
+    this.scene.add(stars);
   },
 
   createLights() {
+    // Luz ambiental nocturna
     this.scene.add(
-      new THREE.AmbientLight(0xffffff, 1.5)
+      new THREE.AmbientLight(0x7189c2, 0.8)
     );
 
-    const sunlight = new THREE.DirectionalLight(
-      0xffffff,
-      2
+    // Luz de luna
+    const moon = new THREE.DirectionalLight(
+      0x8ebaff,
+      1.5
     );
 
-    sunlight.position.set(5, 15, 8);
-    this.scene.add(sunlight);
+    moon.position.set(-30, 50, -30);
+    this.scene.add(moon);
 
-    for (let i = 0; i < 4; i++) {
-      const light = new THREE.PointLight(
-        0xffffff,
-        35,
-        35
+    // Reflectores principales
+    const positions = [
+      [-18, 19, 5],
+      [18, 19, 5],
+      [-18, 19, -17],
+      [18, 19, -17]
+    ];
+
+    positions.forEach((position, index) => {
+      const light = new THREE.SpotLight(
+        index % 2 === 0 ? 0x77aaff : 0xffd58a,
+        230,
+        65,
+        Math.PI / 5,
+        0.5
       );
 
-      light.position.set(
-        i % 2 === 0 ? -12 : 12,
-        10,
-        i < 2 ? -5 : 5
-      );
+      light.position.set(...position);
+      light.target.position.set(0, 0, -3);
 
       this.scene.add(light);
-    }
+      this.scene.add(light.target);
+
+      // Focos visibles
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.55, 12, 12),
+        this.material(0xffffff, 0xffffff, 3)
+      );
+
+      bulb.position.set(...position);
+      this.scene.add(bulb);
+    });
+
+    // Iluminación dorada de la arena
+    const arenaLight = new THREE.PointLight(
+      0xffc65a,
+      100,
+      45
+    );
+
+    arenaLight.position.set(0, 12, 0);
+    this.scene.add(arenaLight);
   },
 
   resize() {
