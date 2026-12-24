@@ -31,6 +31,7 @@ async function startGame() {
     inset:0;
     width:100%;
     height:100%;
+    z-index:0;
     overflow:hidden;
     background:#071326;
   `;
@@ -41,7 +42,7 @@ async function startGame() {
     inset:0;
     z-index:10;
     overflow:auto;
-    pointer-events:none;
+    pointer-events:auto;
   `;
 
   try {
@@ -59,25 +60,30 @@ async function startGame() {
       await loadScript(src);
     }
 
-    if (!window.Game3D) {
-      throw new Error("No se encontró el motor 3D.");
-    }
-
     if (!window.GameScreens) {
-      throw new Error("No se encontró la interfaz del juego.");
+      throw new Error("No se encontró GameScreens.");
     }
 
-    window.Game3D.init();
+    // Primero iniciamos la interfaz.
     window.GameScreens.init();
 
-    console.log("Pokémon Gaming Leña iniciado.");
+    // El motor 3D se inicia por separado.
+    try {
+      if (window.Game3D) {
+        window.Game3D.init();
+      }
+    } catch (error3D) {
+      console.error("Error del escenario 3D:", error3D);
+    }
+
+    console.log("Interfaz de Pokémon Gaming Leña iniciada.");
 
   } catch (error) {
-    console.error(error);
+    console.error("Error al iniciar:", error);
 
     ui.innerHTML = `
       <div style="color:white;padding:30px">
-        <h2>Error al iniciar el juego</h2>
+        <h2>ERROR AL INICIAR EL JUEGO</h2>
         <p>${error.message}</p>
       </div>
     `;
