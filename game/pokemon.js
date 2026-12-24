@@ -1,33 +1,112 @@
 
-const PokemonDatabase = [
-  { name: "Pikachu", emoji: "⚡", type: "Electric" },
-  { name: "Charizard", emoji: "🔥", type: "Fire" },
-  { name: "Lucario", emoji: "🥊", type: "Fighting" },
-  { name: "Gengar", emoji: "👻", type: "Ghost" },
-  { name: "Garchomp", emoji: "🐉", type: "Dragon" },
-  { name: "Greninja", emoji: "🌊", type: "Water" },
-  { name: "Dragonite", emoji: "🐲", type: "Dragon" },
-  { name: "Metagross", emoji: "🤖", type: "Steel" },
-  { name: "Gardevoir", emoji: "✨", type: "Fairy" },
-  { name: "Tyranitar", emoji: "🪨", type: "Rock" },
-  { name: "Scizor", emoji: "🦗", type: "Bug" },
-  { name: "Blaziken", emoji: "🔥", type: "Fire" },
-  { name: "Salamence", emoji: "🐉", type: "Dragon" },
-  { name: "Sylveon", emoji: "🎀", type: "Fairy" },
-  { name: "Glaceon", emoji: "❄️", type: "Ice" },
-  { name: "Serperior", emoji: "🌿", type: "Grass" },
-  { name: "Infernape", emoji: "🐒", type: "Fire" },
-  { name: "Snorlax", emoji: "😴", type: "Normal" },
-  { name: "Mimikyu", emoji: "👻", type: "Ghost" },
-  { name: "Excadrill", emoji: "⛏️", type: "Ground" },
-  { name: "Aegislash", emoji: "⚔️", type: "Steel" },
-  { name: "Dragapult", emoji: "👻", type: "Dragon" },
-  { name: "Togekiss", emoji: "🪽", type: "Fairy" },
-  { name: "Milotic", emoji: "🐟", type: "Water" },
-  { name: "Arcanine", emoji: "🐕", type: "Fire" },
-  { name: "Umbreon", emoji: "🌙", type: "Dark" },
-  { name: "Gallade", emoji: "🗡️", type: "Psychic" },
-  { name: "Roserade", emoji: "🌹", type: "Grass" },
-  { name: "Volcarona", emoji: "🦋", type: "Bug" },
-  { name: "Corviknight", emoji: "🐦", type: "Flying" }
-];
+window.PokemonGame = {
+  catalog: [
+    {
+      id: "pikachu",
+      name: "Pikachu",
+      type: ["Electric"],
+      model: "assets/pokemon/pikachu.glb"
+    },
+    {
+      id: "charizard",
+      name: "Charizard",
+      type: ["Fire", "Flying"],
+      model: "assets/pokemon/charizard.glb"
+    },
+    {
+      id: "lucario",
+      name: "Lucario",
+      type: ["Fighting", "Steel"],
+      model: "assets/pokemon/lucario.glb"
+    },
+    {
+      id: "greninja",
+      name: "Greninja",
+      type: ["Water", "Dark"],
+      model: "assets/pokemon/greninja.glb"
+    },
+    {
+      id: "garchomp",
+      name: "Garchomp",
+      type: ["Dragon", "Ground"],
+      model: "assets/pokemon/garchomp.glb"
+    },
+    {
+      id: "metagross",
+      name: "Metagross",
+      type: ["Steel", "Psychic"],
+      model: "assets/pokemon/metagross.glb"
+    },
+    {
+      id: "serperior",
+      name: "Serperior",
+      type: ["Grass"],
+      special: {
+        teraType: "Fairy",
+        trainer: "Nay"
+      },
+      model: "assets/pokemon/serperior.glb"
+    }
+  ],
+
+  get(id) {
+    return this.catalog.find(p => p.id === id) || null;
+  },
+
+  getRandom(count = 3) {
+    const pool = [...this.catalog];
+    const result = [];
+
+    while (result.length < count && pool.length) {
+      const index = Math.floor(Math.random() * pool.length);
+      result.push(pool.splice(index, 1)[0]);
+    }
+
+    return result;
+  },
+
+  loadModel(id, position, scale = 1) {
+    return new Promise((resolve, reject) => {
+      const pokemon = this.get(id);
+
+      if (!pokemon) {
+        reject(new Error("Pokémon no encontrado: " + id));
+        return;
+      }
+
+      if (!window.Game3D || !window.Game3D.loader) {
+        reject(new Error("El motor 3D todavía no está preparado."));
+        return;
+      }
+
+      window.Game3D.loader.load(
+        pokemon.model,
+        gltf => {
+          const model = gltf.scene;
+
+          model.position.set(
+            position.x || 0,
+            position.y || 0,
+            position.z || 0
+          );
+
+          model.scale.setScalar(scale);
+
+          model.traverse(object => {
+            if (object.isMesh) {
+              object.castShadow = true;
+              object.receiveShadow = true;
+            }
+          });
+
+          window.Game3D.scene.add(model);
+          resolve(model);
+        },
+        undefined,
+        error => reject(error)
+      );
+    });
+  }
+};
+
+console.log("Catálogo Pokémon Gaming Leña preparado.");
