@@ -9,12 +9,10 @@ function loadScript(src) {
   return new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = src;
-
     script.onload = resolve;
     script.onerror = () => reject(
       new Error("No se pudo cargar: " + src)
     );
-
     document.body.appendChild(script);
   });
 }
@@ -51,13 +49,13 @@ async function startGame() {
       await loadScript(src);
     }
 
-    if (typeof Game3D === "undefined") {
-      throw new Error("No se encontró Game3D");
+    if (!window.Game3D) {
+      throw new Error("No se encontró el motor 3D.");
     }
 
-    Game3D.init();
+    window.Game3D.init();
 
-    console.log("Pokémon Gaming Leña iniciado correctamente");
+    console.log("Pokémon Gaming Leña iniciado.");
 
   } catch (error) {
     console.error(error);
