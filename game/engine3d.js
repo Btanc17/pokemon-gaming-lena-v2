@@ -4,6 +4,8 @@ const Game3D = {
   camera: null,
   renderer: null,
   animationId: null,
+  loader: null,
+  loadedModels: [],
 
   init() {
     const container = document.getElementById("arena3d");
@@ -43,9 +45,17 @@ const Game3D = {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.25;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     container.innerHTML = "";
     container.appendChild(this.renderer.domElement);
+
+    if (typeof GLTFLoader !== "undefined") {
+      this.loader = new GLTFLoader();
+    } else {
+      console.warn("GLTFLoader no está disponible.");
+    }
 
     this.createArena();
     this.createStands();
@@ -59,6 +69,60 @@ const Game3D = {
 
     window.addEventListener("resize", () => this.resize());
   },
+
+  // =====================================
+  // CARGADOR DE MODELOS 3D GLB / GLTF
+  // =====================================
+
+  loadModel(path, position, scale = 1, rotationY = 0) {
+    if (!this.loader) {
+      console.error("GLTFLoader no está disponible.");
+      return;
+    }
+
+    this.loader.load(
+      path,
+      (gltf) => {
+        const model = gltf.scene;
+
+        model.position.set(
+          position.x,
+          position.y,
+          position.z
+        );
+
+        model.scale.setScalar(scale);
+        model.rotation.y = rotationY;
+
+        model.traverse((object) => {
+          if (object.isMesh) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+          }
+        });
+
+        this.scene.add(model);
+        this.loadedModels.push(model);
+
+        console.log("Modelo 3D cargado:", path);
+      },
+      (progress) => {
+        if (progress.total > 0) {
+          console.log(
+            "Cargando modelo:",
+            Math.round(progress.loaded / progress.total * 100) + "%"
+          );
+        }
+      },
+      (error) => {
+        console.error("Error cargando modelo:", path, error);
+      }
+    );
+  },
+
+  // =====================================
+  // MATERIALES Y OBJETOS
+  // =====================================
 
   material(color, emissive = 0x000000, intensity = 0) {
     return new THREE.MeshStandardMaterial({
@@ -77,21 +141,27 @@ const Game3D = {
     );
 
     mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+
     this.scene.add(mesh);
     return mesh;
   },
 
+  // =====================================
+  // ARENA PRINCIPAL
+  // =====================================
+
   createArena() {
-    // Plataforma principal
     const platform = new THREE.Mesh(
       new THREE.CylinderGeometry(10, 10.5, 1.2, 96),
       this.material(0x152c48, 0x071a35, 0.5)
     );
 
     platform.position.y = -0.6;
+    platform.receiveShadow = true;
     this.scene.add(platform);
 
-    // Borde luminoso
     const border = new THREE.Mesh(
       new THREE.TorusGeometry(10, 0.18, 12, 120),
       this.material(0xffc94a, 0xffa500, 2)
@@ -101,7 +171,6 @@ const Game3D = {
     border.position.y = 0;
     this.scene.add(border);
 
-    // Suelo de combate
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(8.8, 96),
       this.material(0x244765, 0x102a45, 0.4)
@@ -109,9 +178,9 @@ const Game3D = {
 
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = 0.02;
+    floor.receiveShadow = true;
     this.scene.add(floor);
 
-    // Anillo central
     const circle = new THREE.Mesh(
       new THREE.TorusGeometry(5, 0.1, 16, 120),
       this.material(0xffd34f, 0xffaa00, 2)
@@ -121,7 +190,6 @@ const Game3D = {
     circle.position.y = 0.08;
     this.scene.add(circle);
 
-    // Centro
     const center = new THREE.Mesh(
       new THREE.CircleGeometry(2.5, 64),
       this.material(0x315e80, 0x163e65, 0.7)
@@ -131,6 +199,10 @@ const Game3D = {
     center.position.y = 0.07;
     this.scene.add(center);
   },
+
+  // =====================================
+  // GRADAS
+  // =====================================
 
   createStands() {
     const rows = [
@@ -144,8 +216,7 @@ const Game3D = {
     const seatMaterial = this.material(0x173b65);
     const gold = this.material(0xffc94a, 0xffa500, 1.5);
 
-    // Gradas curvas alrededor del campo
-    rows.forEach((row, index) => {
+    rows.forEach((row) => {
       const arc = new THREE.Mesh(
         new THREE.TorusGeometry(
           row.radius,
@@ -162,7 +233,6 @@ const Game3D = {
       arc.position.set(0, row.y, -5);
       this.scene.add(arc);
 
-      // Franja luminosa de cada nivel
       const lightStrip = new THREE.Mesh(
         new THREE.TorusGeometry(
           row.radius,
@@ -180,7 +250,6 @@ const Game3D = {
       this.scene.add(lightStrip);
     });
 
-    // Público distribuido en las gradas
     const colors = [
       0xffd34f,
       0xe94f64,
@@ -198,11 +267,13 @@ const Game3D = {
         const angle = Math.PI * 0.12 +
           (i / 74) * Math.PI * 1.75;
 
+        const color = colors[(i + row) % colors.length];
+
         const person = new THREE.Mesh(
           new THREE.SphereGeometry(0.19, 8, 8),
           new THREE.MeshStandardMaterial({
-            color: colors[(i + row) % colors.length],
-            emissive: colors[(i + row) % colors.length],
+            color,
+            emissive: color,
             emissiveIntensity: 0.12
           })
         );
@@ -217,7 +288,6 @@ const Game3D = {
       }
     }
 
-    // Estructura superior del estadio
     const roof = new THREE.Mesh(
       new THREE.TorusGeometry(21, 0.55, 12, 100, Math.PI * 1.75),
       this.material(0x172b48, 0x0b1933, 0.8)
@@ -228,11 +298,12 @@ const Game3D = {
     roof.position.set(0, 10, -5);
     this.scene.add(roof);
 
-    // Columnas laterales
     [-1, 1].forEach(side => {
       for (let i = 0; i < 3; i++) {
         const column = this.addBox(
-          0.8, 11, 1,
+          0.8,
+          11,
+          1,
           side * (19 + i),
           5,
           -8 - i * 5,
@@ -244,8 +315,11 @@ const Game3D = {
     });
   },
 
+  // =====================================
+  // CIUDAD Y MONTAÑAS
+  // =====================================
+
   createLandscape() {
-    // Terreno de Santiago
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(220, 150),
       this.material(0x101e28)
@@ -253,9 +327,9 @@ const Game3D = {
 
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, -1, -65);
+    ground.receiveShadow = true;
     this.scene.add(ground);
 
-    // Montañas nocturnas
     for (let i = 0; i < 16; i++) {
       const mountain = new THREE.Mesh(
         new THREE.ConeGeometry(
@@ -275,13 +349,18 @@ const Game3D = {
       this.scene.add(mountain);
     }
 
-    // Edificios de Santiago
     const buildingColors = [
       0x34465a,
       0x435268,
       0x293d50,
       0x4a4c60
     ];
+
+    const windowMaterial = this.material(
+      0xffd77a,
+      0xffa52b,
+      1.8
+    );
 
     for (let i = 0; i < 100; i++) {
       const width = 2 + (i % 3);
@@ -296,14 +375,8 @@ const Game3D = {
       const z = -39 - ((i * 11) % 34);
 
       building.position.set(x, height / 2 - 0.5, z);
+      building.castShadow = true;
       this.scene.add(building);
-
-      // Ventanas iluminadas
-      const windowMaterial = this.material(
-        0xffd77a,
-        0xffa52b,
-        1.8
-      );
 
       for (let floor = 0; floor < Math.floor(height / 2); floor++) {
         for (let w = 0; w < 2; w++) {
@@ -323,14 +396,16 @@ const Game3D = {
     }
   },
 
+  // =====================================
+  // MONUMENTO PROVISIONAL
+  // =====================================
+
   createMonument() {
     const monument = new THREE.Group();
 
     const stone = this.material(0xc8bda9, 0x332819, 0.3);
     const detail = this.material(0x9d8b70);
-    const goldLight = this.material(0xffd78b, 0xffb43c, 2.5);
 
-    // Base escalonada
     const base = new THREE.Mesh(
       new THREE.BoxGeometry(10, 2, 9),
       detail
@@ -339,7 +414,6 @@ const Game3D = {
     base.position.y = 1;
     monument.add(base);
 
-    // Cuerpo principal
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(2.8, 3.5, 15, 16),
       stone
@@ -348,7 +422,6 @@ const Game3D = {
     tower.position.y = 9.5;
     monument.add(tower);
 
-    // Columnas exteriores
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * Math.PI * 2;
 
@@ -366,7 +439,6 @@ const Game3D = {
       monument.add(column);
     }
 
-    // Anillos arquitectónicos
     const ring = new THREE.Mesh(
       new THREE.CylinderGeometry(3.7, 3.7, 0.7, 20),
       detail
@@ -375,7 +447,6 @@ const Game3D = {
     ring.position.y = 16.8;
     monument.add(ring);
 
-    // Cúpula
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(3, 24, 16),
       stone
@@ -385,7 +456,6 @@ const Game3D = {
     dome.position.y = 17.5;
     monument.add(dome);
 
-    // Punta
     const tip = new THREE.Mesh(
       new THREE.ConeGeometry(0.7, 2.5, 8),
       detail
@@ -399,7 +469,6 @@ const Game3D = {
 
     this.scene.add(monument);
 
-    // Iluminación del monumento
     const monumentLight = new THREE.SpotLight(
       0xffd69a,
       180,
@@ -415,8 +484,11 @@ const Game3D = {
     this.scene.add(monumentLight.target);
   },
 
+  // =====================================
+  // PANTALLAS
+  // =====================================
+
   createScreens() {
-    // Pantalla principal del coliseo
     const canvas = document.createElement("canvas");
     canvas.width = 1024;
     canvas.height = 256;
@@ -457,7 +529,6 @@ const Game3D = {
     screen.position.set(0, 9, -19);
     this.scene.add(screen);
 
-    // Pantallas laterales
     [-1, 1].forEach(side => {
       const panel = new THREE.Mesh(
         new THREE.BoxGeometry(0.3, 4, 9),
@@ -468,6 +539,10 @@ const Game3D = {
       this.scene.add(panel);
     });
   },
+
+  // =====================================
+  // ESTRELLAS
+  // =====================================
 
   createStars() {
     const starGeometry = new THREE.BufferGeometry();
@@ -498,22 +573,25 @@ const Game3D = {
     this.scene.add(stars);
   },
 
+  // =====================================
+  // ILUMINACIÓN
+  // =====================================
+
   createLights() {
-    // Luz ambiental nocturna
     this.scene.add(
       new THREE.AmbientLight(0x7189c2, 0.8)
     );
 
-    // Luz de luna
     const moon = new THREE.DirectionalLight(
       0x8ebaff,
       1.5
     );
 
     moon.position.set(-30, 50, -30);
+    moon.castShadow = true;
+
     this.scene.add(moon);
 
-    // Reflectores principales
     const positions = [
       [-18, 19, 5],
       [18, 19, 5],
@@ -536,7 +614,6 @@ const Game3D = {
       this.scene.add(light);
       this.scene.add(light.target);
 
-      // Focos visibles
       const bulb = new THREE.Mesh(
         new THREE.SphereGeometry(0.55, 12, 12),
         this.material(0xffffff, 0xffffff, 3)
@@ -546,7 +623,6 @@ const Game3D = {
       this.scene.add(bulb);
     });
 
-    // Iluminación dorada de la arena
     const arenaLight = new THREE.PointLight(
       0xffc65a,
       100,
@@ -556,6 +632,10 @@ const Game3D = {
     arenaLight.position.set(0, 12, 0);
     this.scene.add(arenaLight);
   },
+
+  // =====================================
+  // AJUSTAR TAMAÑO
+  // =====================================
 
   resize() {
     const container = document.getElementById("arena3d");
@@ -572,6 +652,10 @@ const Game3D = {
       container.clientHeight
     );
   },
+
+  // =====================================
+  // ANIMACIÓN
+  // =====================================
 
   animate() {
     this.animationId = requestAnimationFrame(
